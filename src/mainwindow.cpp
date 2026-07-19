@@ -1,11 +1,41 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include <QCloseEvent>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QShortcut>
+#include <QStatusBar>
+
+#include "core/document.h"
+#include "core/group.h"
+#include "core/table.h"
+#include "core/tablemodel.h"
+#include "io/fileparser.h"
+#include "io/fileexporter.h"
+#include "widget/projecttreemodel.h"
+#include "widget/tableframe.h"
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
+    , m_document(new Document(this))
+    , m_treeModel(new ProjectTreeModel(this))
 {
     ui->setupUi(this);
+
+    m_treeModel->setDocument(m_document);
+
+    ui->viewTableTree->setModel(m_treeModel);
+    ui->viewTableTree->setEditTriggers(
+        QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
+    ui->viewTableTree->setHeaderHidden(false);
+
+    setupShortcuts();
+    setupConnections();
+
+    statusBar()->showMessage(tr("Ready"));
 }
 
 MainWindow::~MainWindow()
@@ -13,3 +43,455 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if (maybeSave())
+        event->accept();
+    else
+        event->ignore();
+}
+
+void MainWindow::setupShortcuts()
+{
+    ui->actionNew->setShortcut(QKeySequence::New);
+    ui->actionOpen->setShortcut(QKeySequence::Open);
+    ui->actionSave->setShortcut(QKeySequence::Save);
+    ui->actionExportSingle->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_S));
+    ui->actionExit->setShortcut(QKeySequence::Quit);
+
+    ui->actionCopy->setShortcut(QKeySequence::Copy);
+    ui->actionPaste->setShortcut(QKeySequence::Paste);
+
+    ui->actionDelete->setShortcut(QKeySequence::Delete);
+    ui->actionDuplicateTable->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
+    ui->actionRename->setShortcut(QKeySequence(Qt::Key_F2));
+}
+
+void MainWindow::setupConnections()
+{
+    connect(ui->actionNew, &QAction::triggered,
+            this, &MainWindow::onActionNew);
+    connect(ui->actionOpen, &QAction::triggered,
+            this, &MainWindow::onActionOpen);
+    connect(ui->actionSave, &QAction::triggered,
+            this, &MainWindow::onActionExport);
+    connect(ui->actionExportSingle, &QAction::triggered,
+            this, &MainWindow::onActionExportSingle);
+    connect(ui->actionExit, &QAction::triggered,
+            this, &QWidget::close);
+
+    connect(ui->actionCopy, &QAction::triggered,
+            this, &MainWindow::onCopy);
+    connect(ui->actionPaste, &QAction::triggered,
+            this, &MainWindow::onPaste);
+
+    connect(ui->actionAddGroup, &QAction::triggered,
+            this, &MainWindow::onAddGroup);
+    connect(ui->actionAddTable, &QAction::triggered,
+            this, &MainWindow::onAddTable);
+    connect(ui->actionDelete, &QAction::triggered,
+            this, &MainWindow::onDeleteSelected);
+    connect(ui->actionDuplicateTable, &QAction::triggered,
+            this, &MainWindow::onDuplicateTable);
+    connect(ui->actionRename, &QAction::triggered,
+            this, &MainWindow::onRename);
+
+    connect(ui->buttonTableAdd, &QPushButton::clicked,
+            this, &MainWindow::onAddTable);
+    connect(ui->buttonTableDelete, &QPushButton::clicked,
+            this, &MainWindow::onDeleteSelected);
+    connect(ui->buttonTableDuplicate, &QPushButton::clicked,
+            this, &MainWindow::onDuplicateTable);
+
+    connect(ui->viewTableTree->selectionModel(),
+            &QItemSelectionModel::selectionChanged,
+            this, &MainWindow::onTreeSelectionChanged);
+
+    connect(m_document, &Document::activeTableChanged,
+            this, &MainWindow::onActiveTableChanged);
+}
+
+bool MainWindow::maybeSave()
+{
+    if (!m_document->hasModified())
+        return true;
+
+    auto result = QMessageBox::warning(
+        this, tr("Unsaved Changes"),
+        tr("There are modified tables. Do you want to discard changes?"),
+        QMessageBox::Discard | QMessageBox::Cancel,
+        QMessageBox::Cancel);
+
+    return result == QMessageBox::Discard;
+}
+
+void MainWindow::onActionNew()
+{
+    if (!maybeSave())
+        return;
+
+    m_document->clear();
+    updateStatusBar();
+    statusBar()->showMessage(tr("Ready"), 3000);
+}
+
+void MainWindow::onActionOpen()
+{
+    QStringList formats = supportedFormats();
+    QString filter = tr("All Supported Formats (%1)")
+                         .arg(formats.join(QLatin1Char(' ')));
+    filter += QStringLiteral(";;") + tr("CSV Files (*.csv)");
+    filter += QStringLiteral(";;") + tr("TSV Files (*.tsv *.tab)");
+    filter += QStringLiteral(";;") + tr("XTSV Files (*.xtsv)");
+    filter += QStringLiteral(";;") + tr("Excel Files (*.xlsx)");
+    filter += QStringLiteral(";;") + tr("All Files (*)");
+
+    QStringList files = QFileDialog::getOpenFileNames(
+        this, tr("Import Table File"), QString(), filter);
+
+    for (const QString &filePath : files)
+        importFile(filePath);
+}
+
+void MainWindow::importFile(const QString &filePath)
+{
+    FileFormat format = FileParser::detectFormat(filePath);
+    if (format == FileFormat::Unknown) {
+        QMessageBox::warning(this, tr("Import Error"),
+                             tr("Unrecognized file format: %1").arg(filePath));
+        return;
+    }
+
+    QScopedPointer<FileParser> parser(FileParser::createForFormat(format));
+    if (!parser) {
+        QMessageBox::warning(this, tr("Import Error"),
+                             tr("No parser available for this format."));
+        return;
+    }
+
+    QVector<Group *> groups = parser->parse(filePath);
+    if (groups.isEmpty()) {
+        QMessageBox::warning(this, tr("Import Error"),
+                             tr("Failed to parse file: %1").arg(filePath));
+        return;
+    }
+
+    for (Group *group : groups) {
+        m_document->addGroup(group);
+
+        for (int i = 0; i < group->tableCount(); ++i) {
+            Table *t = group->table(i);
+            if (!t->sourceFilePath().isEmpty())
+                t->setSourceFilePath(filePath);
+        }
+    }
+
+    if (groups.first()->tableCount() > 0)
+        m_document->setActiveTable(groups.first()->table(0));
+
+    updateStatusBar();
+}
+
+void MainWindow::onActionExport()
+{
+    if (m_document->groupCount() == 0)
+        return;
+
+    bool hasAnyTable = false;
+    for (int i = 0; i < m_document->groupCount(); ++i) {
+        if (m_document->group(i)->tableCount() > 0) {
+            hasAnyTable = true;
+            break;
+        }
+    }
+    if (!hasAnyTable) {
+        QMessageBox::information(this, tr("Export"),
+                                 tr("No tables to export."));
+        return;
+    }
+
+    QString filter = tr("XTSV Files (*.xtsv);;Excel Files (*.xlsx)");
+
+    QString filePath = QFileDialog::getSaveFileName(
+        this, tr("Export All Tables"), QString(), filter);
+
+    if (filePath.isEmpty())
+        return;
+
+    FileFormat format = FileParser::detectFormat(filePath);
+    if (format == FileFormat::Unknown) {
+        QMessageBox::warning(this, tr("Export Error"),
+                             tr("Unrecognized file extension. "
+                                "Please use .xtsv or .xlsx for exporting all tables."));
+        return;
+    }
+
+    QScopedPointer<FileExporter> exporter(FileExporter::createForFormat(format));
+    if (!exporter)
+        return;
+
+    if (!exporter->exportDocument(m_document, filePath)) {
+        QMessageBox::warning(this, tr("Export Error"),
+                             tr("Failed to export document to: %1").arg(filePath));
+        return;
+    }
+
+    for (int gi = 0; gi < m_document->groupCount(); ++gi) {
+        Group *g = m_document->group(gi);
+        for (int ti = 0; ti < g->tableCount(); ++ti)
+            g->table(ti)->setModified(false);
+    }
+
+    updateStatusBar();
+}
+
+void MainWindow::onActionExportSingle()
+{
+    Table *table = m_document->activeTable();
+    if (!table) {
+        QMessageBox::information(this, tr("Export Single Table"),
+                                 tr("No table selected."));
+        return;
+    }
+
+    QString filter = tr("CSV Files (*.csv);;TSV Files (*.tsv);;"
+                        "XTSV Files (*.xtsv);;Excel Files (*.xlsx)");
+
+    QString filePath = QFileDialog::getSaveFileName(
+        this, tr("Export Single Table"), table->name(), filter);
+
+    if (filePath.isEmpty())
+        return;
+
+    FileFormat format = FileParser::detectFormat(filePath);
+    if (format == FileFormat::Unknown) {
+        QMessageBox::warning(this, tr("Export Error"),
+                             tr("Unrecognized file extension."));
+        return;
+    }
+
+    QScopedPointer<FileExporter> exporter(FileExporter::createForFormat(format));
+    if (!exporter)
+        return;
+
+    if (exporter->exportTable(table, filePath)) {
+        table->setSourceFilePath(filePath);
+        table->setImportFormat(QFileInfo(filePath).suffix().toUpper());
+        table->setModified(false);
+        updateStatusBar();
+    } else {
+        QMessageBox::warning(this, tr("Export Error"),
+                             tr("Failed to export to: %1").arg(filePath));
+    }
+}
+
+void MainWindow::onAddGroup()
+{
+    int count = 1;
+    QString name = tr("Group %1").arg(count);
+    for (int i = 0; i < m_document->groupCount(); ++i) {
+        if (m_document->group(i)->name() == name) {
+            ++count;
+            name = tr("Group %1").arg(count);
+            i = -1;
+        }
+    }
+
+    auto *group = new Group(name);
+    m_document->addGroup(group);
+    updateStatusBar();
+}
+
+void MainWindow::onAddTable()
+{
+    QModelIndex current = ui->viewTableTree->currentIndex();
+    Group *targetGroup = nullptr;
+
+    if (current.isValid()) {
+        auto *obj = static_cast<QObject *>(current.internalPointer());
+        if (auto *g = qobject_cast<Group *>(obj))
+            targetGroup = g;
+        else if (qobject_cast<Table *>(obj)) {
+            QModelIndex parentIdx = m_treeModel->parent(current);
+            if (parentIdx.isValid())
+                targetGroup = static_cast<Group *>(parentIdx.internalPointer());
+        }
+    }
+
+    if (!targetGroup) {
+        if (m_document->groupCount() == 0) {
+            auto *g = new Group(tr("Group 1"));
+            m_document->addGroup(g);
+            targetGroup = g;
+        } else {
+            targetGroup = m_document->group(m_document->groupCount() - 1);
+        }
+    }
+
+    int count = 1;
+    QString name = tr("Table %1").arg(count);
+    for (int i = 0; i < targetGroup->tableCount(); ++i) {
+        if (targetGroup->table(i)->name() == name) {
+            ++count;
+            name = tr("Table %1").arg(count);
+            i = -1;
+        }
+    }
+
+    auto *table = new Table(name);
+    table->model()->setDimensions(5, 5);
+    targetGroup->addTable(table);
+    m_document->setActiveTable(table);
+    table->setModified(false);
+
+    updateStatusBar();
+}
+
+void MainWindow::onDeleteSelected()
+{
+    QModelIndex current = ui->viewTableTree->currentIndex();
+    if (!current.isValid())
+        return;
+
+    auto *obj = static_cast<QObject *>(current.internalPointer());
+
+    if (auto *group = qobject_cast<Group *>(obj)) {
+        if (group->tableCount() > 0) {
+            auto result = QMessageBox::question(
+                this, tr("Delete Group"),
+                tr("Delete group \"%1\" and all %2 table(s) it contains?")
+                    .arg(group->name()).arg(group->tableCount()));
+            if (result != QMessageBox::Yes)
+                return;
+        }
+        m_document->removeGroup(group);
+    } else if (auto *table = qobject_cast<Table *>(obj)) {
+        Group *parentGroup = nullptr;
+        QModelIndex parentIdx = m_treeModel->parent(current);
+        if (parentIdx.isValid())
+            parentGroup = static_cast<Group *>(parentIdx.internalPointer());
+        if (parentGroup)
+            parentGroup->removeTable(table);
+    }
+
+    updateStatusBar();
+}
+
+void MainWindow::onDuplicateTable()
+{
+    QModelIndex current = ui->viewTableTree->currentIndex();
+    if (!current.isValid())
+        return;
+
+    auto *obj = static_cast<QObject *>(current.internalPointer());
+    Table *table = qobject_cast<Table *>(obj);
+    if (!table)
+        return;
+
+    QModelIndex parentIdx = m_treeModel->parent(current);
+    if (!parentIdx.isValid())
+        return;
+
+    auto *parentGroup = static_cast<Group *>(parentIdx.internalPointer());
+    if (!parentGroup)
+        return;
+
+    int srcIndex = parentGroup->indexOf(table);
+    Table *newTable = m_document->duplicateTable(parentGroup, srcIndex);
+    if (newTable)
+        m_document->setActiveTable(newTable);
+
+    updateStatusBar();
+}
+
+void MainWindow::onRename()
+{
+    QModelIndex current = ui->viewTableTree->currentIndex();
+    if (!current.isValid())
+        return;
+
+    ui->viewTableTree->edit(current);
+}
+
+void MainWindow::onCopy()
+{
+    auto *frame = qobject_cast<TableFrame *>(ui->frameTable);
+    if (frame)
+        frame->copySelection();
+}
+
+void MainWindow::onPaste()
+{
+    auto *frame = qobject_cast<TableFrame *>(ui->frameTable);
+    if (frame)
+        frame->pasteFromClipboard();
+}
+
+void MainWindow::onTreeSelectionChanged()
+{
+    QModelIndex current = ui->viewTableTree->currentIndex();
+    if (!current.isValid())
+        return;
+
+    Table *table = m_treeModel->tableForIndex(current);
+    if (table)
+        m_document->setActiveTable(table);
+}
+
+void MainWindow::onActiveTableChanged(Table *table)
+{
+    if (m_connectedTable) {
+        disconnect(m_connectedTable, &Table::modifiedChanged,
+                   this, &MainWindow::updateStatusBar);
+        disconnect(m_connectedTable, &Table::nameChanged,
+                   this, &MainWindow::updateStatusBar);
+        m_connectedTable = nullptr;
+    }
+
+    auto *frame = qobject_cast<TableFrame *>(ui->frameTable);
+    if (!frame)
+        return;
+
+    if (table) {
+        frame->setTableModel(table->model());
+        connect(table, &Table::modifiedChanged,
+                this, &MainWindow::updateStatusBar);
+        connect(table, &Table::nameChanged,
+                this, &MainWindow::updateStatusBar);
+        m_connectedTable = table;
+    } else {
+        frame->setTableModel(nullptr);
+    }
+
+    updateStatusBar();
+}
+
+void MainWindow::updateStatusBar()
+{
+    Table *table = m_document->activeTable();
+    if (!table) {
+        statusBar()->showMessage(tr("No table selected"));
+        return;
+    }
+
+    int rows = table->model()->rowCount();
+    int cols = table->model()->columnCount();
+    QString msg = tr("%1: %2 \u00D7 %3")
+                      .arg(table->name())
+                      .arg(rows)
+                      .arg(cols);
+
+    if (table->isModified())
+        msg += tr(" [Modified]");
+
+    statusBar()->showMessage(msg);
+}
+
+QStringList MainWindow::supportedFormats() const
+{
+    return {QStringLiteral("*.csv"),
+            QStringLiteral("*.tsv"),
+            QStringLiteral("*.tab"),
+            QStringLiteral("*.xtsv"),
+            QStringLiteral("*.xlsx")};
+}

@@ -1,21 +1,134 @@
 QT       += core gui
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
+greaterThan(QT_MAJOR_VERSION, 5): QT += core-private
 
 CONFIG += c++17
 
-# You can make your code fail to compile if it uses deprecated APIs.
-# In order to do so, uncomment the following line.
-#DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
+# QXlsx
+INCLUDEPATH += $$PWD/3rdparty/QXlsx/header
 
 SOURCES += \
     main.cpp \
     mainwindow.cpp \
-    widget/tableframe.cpp
+    widget/tableframe.cpp \
+    widget/projecttreemodel.cpp \
+    core/tablemodel.cpp \
+    core/table.cpp \
+    core/group.cpp \
+    core/document.cpp \
+    io/fileparser.cpp \
+    io/fileexporter.cpp \
+    io/csvparser.cpp \
+    io/csvexporter.cpp \
+    io/tsvparser.cpp \
+    io/tsvexporter.cpp \
+    io/xtsvparser.cpp \
+    io/xtsvexporter.cpp \
+    io/xlsxparser.cpp \
+    io/xlsxexporter.cpp \
+    3rdparty/QXlsx/source/xlsxabstractooxmlfile.cpp \
+    3rdparty/QXlsx/source/xlsxabstractsheet.cpp \
+    3rdparty/QXlsx/source/xlsxcell.cpp \
+    3rdparty/QXlsx/source/xlsxcellformula.cpp \
+    3rdparty/QXlsx/source/xlsxcelllocation.cpp \
+    3rdparty/QXlsx/source/xlsxcellrange.cpp \
+    3rdparty/QXlsx/source/xlsxcellreference.cpp \
+    3rdparty/QXlsx/source/xlsxchart.cpp \
+    3rdparty/QXlsx/source/xlsxchartsheet.cpp \
+    3rdparty/QXlsx/source/xlsxcolor.cpp \
+    3rdparty/QXlsx/source/xlsxconditionalformatting.cpp \
+    3rdparty/QXlsx/source/xlsxcontenttypes.cpp \
+    3rdparty/QXlsx/source/xlsxdatavalidation.cpp \
+    3rdparty/QXlsx/source/xlsxdatetype.cpp \
+    3rdparty/QXlsx/source/xlsxdocpropsapp.cpp \
+    3rdparty/QXlsx/source/xlsxdocpropscore.cpp \
+    3rdparty/QXlsx/source/xlsxdocument.cpp \
+    3rdparty/QXlsx/source/xlsxdrawing.cpp \
+    3rdparty/QXlsx/source/xlsxdrawinganchor.cpp \
+    3rdparty/QXlsx/source/xlsxformat.cpp \
+    3rdparty/QXlsx/source/xlsxmediafile.cpp \
+    3rdparty/QXlsx/source/xlsxnumformatparser.cpp \
+    3rdparty/QXlsx/source/xlsxrelationships.cpp \
+    3rdparty/QXlsx/source/xlsxrichstring.cpp \
+    3rdparty/QXlsx/source/xlsxsharedstrings.cpp \
+    3rdparty/QXlsx/source/xlsxsimpleooxmlfile.cpp \
+    3rdparty/QXlsx/source/xlsxstyles.cpp \
+    3rdparty/QXlsx/source/xlsxtheme.cpp \
+    3rdparty/QXlsx/source/xlsxutility.cpp \
+    3rdparty/QXlsx/source/xlsxworkbook.cpp \
+    3rdparty/QXlsx/source/xlsxworksheet.cpp \
+    3rdparty/QXlsx/source/xlsxzipreader.cpp \
+    3rdparty/QXlsx/source/xlsxzipwriter.cpp \
+    3rdparty/QXlsx/source/xlsxreadsax.cpp
 
 HEADERS += \
     mainwindow.h \
-    widget/tableframe.h
+    widget/tableframe.h \
+    widget/projecttreemodel.h \
+    core/celldata.h \
+    core/tablemodel.h \
+    core/table.h \
+    core/group.h \
+    core/document.h \
+    io/fileparser.h \
+    io/fileexporter.h \
+    io/csvparser.h \
+    io/csvexporter.h \
+    io/tsvparser.h \
+    io/tsvexporter.h \
+    io/xtsvparser.h \
+    io/xtsvexporter.h \
+    io/xlsxparser.h \
+    io/xlsxexporter.h \
+    3rdparty/QXlsx/header/xlsxabstractooxmlfile.h \
+    3rdparty/QXlsx/header/xlsxabstractooxmlfile_p.h \
+    3rdparty/QXlsx/header/xlsxabstractsheet.h \
+    3rdparty/QXlsx/header/xlsxabstractsheet_p.h \
+    3rdparty/QXlsx/header/xlsxcell.h \
+    3rdparty/QXlsx/header/xlsxcell_p.h \
+    3rdparty/QXlsx/header/xlsxcellformula.h \
+    3rdparty/QXlsx/header/xlsxcellformula_p.h \
+    3rdparty/QXlsx/header/xlsxcelllocation.h \
+    3rdparty/QXlsx/header/xlsxcellrange.h \
+    3rdparty/QXlsx/header/xlsxcellreference.h \
+    3rdparty/QXlsx/header/xlsxchart.h \
+    3rdparty/QXlsx/header/xlsxchart_p.h \
+    3rdparty/QXlsx/header/xlsxchartsheet.h \
+    3rdparty/QXlsx/header/xlsxchartsheet_p.h \
+    3rdparty/QXlsx/header/xlsxcolor_p.h \
+    3rdparty/QXlsx/header/xlsxconditionalformatting.h \
+    3rdparty/QXlsx/header/xlsxconditionalformatting_p.h \
+    3rdparty/QXlsx/header/xlsxcontenttypes_p.h \
+    3rdparty/QXlsx/header/xlsxdatavalidation.h \
+    3rdparty/QXlsx/header/xlsxdatavalidation_p.h \
+    3rdparty/QXlsx/header/xlsxdatetype.h \
+    3rdparty/QXlsx/header/xlsxdocpropsapp_p.h \
+    3rdparty/QXlsx/header/xlsxdocpropscore_p.h \
+    3rdparty/QXlsx/header/xlsxdocument.h \
+    3rdparty/QXlsx/header/xlsxdocument_p.h \
+    3rdparty/QXlsx/header/xlsxdrawing_p.h \
+    3rdparty/QXlsx/header/xlsxdrawinganchor_p.h \
+    3rdparty/QXlsx/header/xlsxformat.h \
+    3rdparty/QXlsx/header/xlsxformat_p.h \
+    3rdparty/QXlsx/header/xlsxglobal.h \
+    3rdparty/QXlsx/header/xlsxmediafile_p.h \
+    3rdparty/QXlsx/header/xlsxnumformatparser_p.h \
+    3rdparty/QXlsx/header/xlsxrelationships_p.h \
+    3rdparty/QXlsx/header/xlsxrichstring.h \
+    3rdparty/QXlsx/header/xlsxrichstring_p.h \
+    3rdparty/QXlsx/header/xlsxsharedstrings_p.h \
+    3rdparty/QXlsx/header/xlsxsimpleooxmlfile_p.h \
+    3rdparty/QXlsx/header/xlsxstyles_p.h \
+    3rdparty/QXlsx/header/xlsxtheme_p.h \
+    3rdparty/QXlsx/header/xlsxutility_p.h \
+    3rdparty/QXlsx/header/xlsxworkbook.h \
+    3rdparty/QXlsx/header/xlsxworkbook_p.h \
+    3rdparty/QXlsx/header/xlsxworksheet.h \
+    3rdparty/QXlsx/header/xlsxworksheet_p.h \
+    3rdparty/QXlsx/header/xlsxzipreader_p.h \
+    3rdparty/QXlsx/header/xlsxzipwriter_p.h \
+    3rdparty/QXlsx/header/xlsxreadsax.h
 
 FORMS += \
     mainwindow.ui \

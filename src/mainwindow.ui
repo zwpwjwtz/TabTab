@@ -131,11 +131,31 @@
     <property name="title">
      <string>&amp;File</string>
     </property>
+    <addaction name="actionNew"/>
     <addaction name="actionOpen"/>
     <addaction name="actionSave"/>
-    <addaction name="actionSaveAs"/>
+    <addaction name="actionExportSingle"/>
     <addaction name="separator"/>
     <addaction name="actionExit"/>
+   </widget>
+   <widget class="QMenu" name="menuEdit">
+    <property name="title">
+     <string>&amp;Edit</string>
+    </property>
+    <addaction name="actionCopy"/>
+    <addaction name="actionPaste"/>
+   </widget>
+   <widget class="QMenu" name="menuTable">
+    <property name="title">
+     <string>&amp;Table</string>
+    </property>
+    <addaction name="actionAddGroup"/>
+    <addaction name="actionAddTable"/>
+    <addaction name="separator"/>
+    <addaction name="actionDelete"/>
+    <addaction name="actionDuplicateTable"/>
+    <addaction name="separator"/>
+    <addaction name="actionRename"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title">
@@ -144,26 +164,68 @@
     <addaction name="actionAbout_TabTab"/>
    </widget>
    <addaction name="menuFile"/>
+   <addaction name="menuEdit"/>
+   <addaction name="menuTable"/>
    <addaction name="menuHelp"/>
   </widget>
+  <action name="actionNew">
+   <property name="text">
+    <string>&amp;New</string>
+   </property>
+  </action>
   <action name="actionOpen">
    <property name="text">
-    <string>&amp;Open</string>
+    <string>&amp;Import...</string>
    </property>
   </action>
   <action name="actionSave">
    <property name="text">
-    <string>&amp;Save</string>
+    <string>&amp;Export</string>
    </property>
   </action>
-  <action name="actionSaveAs">
+  <action name="actionExportSingle">
    <property name="text">
-    <string>Save as</string>
+    <string>Export Single Table...</string>
    </property>
   </action>
   <action name="actionExit">
    <property name="text">
-    <string>Exit</string>
+    <string>E&amp;xit</string>
+   </property>
+  </action>
+  <action name="actionCopy">
+   <property name="text">
+    <string>&amp;Copy</string>
+   </property>
+  </action>
+  <action name="actionPaste">
+   <property name="text">
+    <string>&amp;Paste</string>
+   </property>
+  </action>
+  <action name="actionAddGroup">
+   <property name="text">
+    <string>Add Group</string>
+   </property>
+  </action>
+  <action name="actionAddTable">
+   <property name="text">
+    <string>Add Table</string>
+   </property>
+  </action>
+  <action name="actionDelete">
+   <property name="text">
+    <string>Delete</string>
+   </property>
+  </action>
+  <action name="actionDuplicateTable">
+   <property name="text">
+    <string>Duplicate Table</string>
+   </property>
+  </action>
+  <action name="actionRename">
+   <property name="text">
+    <string>Rename</string>
    </property>
   </action>
   <action name="actionAbout_TabTab">

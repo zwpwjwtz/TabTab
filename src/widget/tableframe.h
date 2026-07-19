@@ -3,6 +3,8 @@
 
 #include <QFrame>
 
+class TableModel;
+
 namespace Ui {
 class TableFrame;
 }
@@ -15,8 +17,23 @@ public:
     explicit TableFrame(QWidget *parent = nullptr);
     ~TableFrame();
 
+public slots:
+    void setTableModel(TableModel *model);
+    void copySelection();
+    void pasteFromClipboard();
+
+signals:
+    void modified();
+
+private slots:
+    void fillDown();
+    void fillRight();
+
 private:
+    void connectModelSignals(TableModel *model);
+
     Ui::TableFrame *ui;
+    TableModel *m_currentModel = nullptr;
 };
 
 #endif // TABLEFRAME_H
