@@ -89,7 +89,7 @@
         </property>
         <property name="icon">
          <iconset resource="../resource.qrc">
-          <normaloff>:/icon/fill-down.png</normaloff>:/icon/fill-down.png</iconset>
+          <normaloff>:/icon/fill-right.png</normaloff>:/icon/fill-right.png</iconset>
         </property>
        </widget>
       </item>
@@ -100,7 +100,7 @@
         </property>
         <property name="icon">
          <iconset resource="../resource.qrc">
-          <normaloff>:/icon/fill-right.png</normaloff>:/icon/fill-right.png</iconset>
+          <normaloff>:/icon/fill-down.png</normaloff>:/icon/fill-down.png</iconset>
         </property>
        </widget>
       </item>
