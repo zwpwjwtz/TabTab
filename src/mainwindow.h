@@ -11,6 +11,7 @@ class Document;
 class Group;
 class Table;
 class ProjectTreeModel;
+class TreeContextMenu;
 
 class MainWindow : public QMainWindow
 {
@@ -54,6 +55,7 @@ private:
     Ui::MainWindow *ui;
     Document *m_document;
     ProjectTreeModel *m_treeModel;
+    TreeContextMenu *m_contextMenu;
     Table *m_connectedTable = nullptr;
 };
 

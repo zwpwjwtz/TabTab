@@ -13,6 +13,7 @@ SOURCES += \
     mainwindow.cpp \
     widget/tableframe.cpp \
     widget/projecttreemodel.cpp \
+    widget/treecontextmenu.cpp \
     core/tablemodel.cpp \
     core/table.cpp \
     core/group.cpp \
@@ -66,6 +67,7 @@ HEADERS += \
     mainwindow.h \
     widget/tableframe.h \
     widget/projecttreemodel.h \
+    widget/treecontextmenu.h \
     core/celldata.h \
     core/tablemodel.h \
     core/table.h \

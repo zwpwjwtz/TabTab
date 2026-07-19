@@ -97,6 +97,8 @@ inline CellData CellData::parseRaw(const QString &text)
 
 inline QString CellData::displayText() const
 {
+    if (type == Null)
+        return {};
     return raw;
 }
 

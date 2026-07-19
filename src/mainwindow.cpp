@@ -16,12 +16,14 @@
 #include "io/fileexporter.h"
 #include "widget/projecttreemodel.h"
 #include "widget/tableframe.h"
+#include "widget/treecontextmenu.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
     , m_document(new Document(this))
     , m_treeModel(new ProjectTreeModel(this))
+    , m_contextMenu(nullptr)
 {
     ui->setupUi(this);
 
@@ -31,6 +33,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->viewTableTree->setEditTriggers(
         QAbstractItemView::DoubleClicked | QAbstractItemView::SelectedClicked);
     ui->viewTableTree->setHeaderHidden(false);
+
+    m_contextMenu = new TreeContextMenu(ui->viewTableTree, m_treeModel, this);
 
     setupShortcuts();
     setupConnections();
@@ -109,6 +113,28 @@ void MainWindow::setupConnections()
 
     connect(m_document, &Document::activeTableChanged,
             this, &MainWindow::onActiveTableChanged);
+
+    connect(m_contextMenu, &TreeContextMenu::addGroupRequested,
+            this, &MainWindow::onAddGroup);
+    connect(m_contextMenu, &TreeContextMenu::addTableRequested,
+            this, &MainWindow::onAddTable);
+    connect(m_contextMenu, &TreeContextMenu::deleteRequested,
+            this, &MainWindow::onDeleteSelected);
+    connect(m_contextMenu, &TreeContextMenu::duplicateTableRequested,
+            this, &MainWindow::onDuplicateTable);
+    connect(m_contextMenu, &TreeContextMenu::renameRequested,
+            this, &MainWindow::onRename);
+    connect(m_contextMenu, &TreeContextMenu::exportSingleRequested,
+            this, &MainWindow::onActionExportSingle);
+
+    connect(ui->actionAbout_TabTab, &QAction::triggered,
+            this, [this]() {
+        QMessageBox::about(this, tr("About TabTab"),
+                           tr("<h3>TabTab</h3>"
+                              "<p>A table-to-table converter supporting CSV, TSV, "
+                              "XTSV, and XLSX formats.</p>"
+                              "<p>Licensed under GNU GPLv3.</p>"));
+    });
 }
 
 bool MainWindow::maybeSave()
@@ -188,6 +214,15 @@ void MainWindow::importFile(const QString &filePath)
 
     if (groups.first()->tableCount() > 0)
         m_document->setActiveTable(groups.first()->table(0));
+
+    for (int gi = 0; gi < m_document->groupCount(); ++gi) {
+        Group *g = m_document->group(gi);
+        int n = g->tableCount();
+        if (n > 1 && n < 10) {
+            QModelIndex idx = m_treeModel->index(gi, 0, QModelIndex());
+            ui->viewTableTree->expand(idx);
+        }
+    }
 
     updateStatusBar();
 }
@@ -469,6 +504,21 @@ void MainWindow::onActiveTableChanged(Table *table)
 void MainWindow::updateStatusBar()
 {
     Table *table = m_document->activeTable();
+    int groupCount = m_document->groupCount();
+
+    QString title = QStringLiteral("TabTab");
+    if (m_document->hasModified())
+        title += tr(" *");
+
+    int tableCount = 0;
+    for (int i = 0; i < groupCount; ++i)
+        tableCount += m_document->group(i)->tableCount();
+
+    if (groupCount > 0)
+        title += tr(" — %1 group(s), %2 table(s)").arg(groupCount).arg(tableCount);
+
+    setWindowTitle(title);
+
     if (!table) {
         statusBar()->showMessage(tr("No table selected"));
         return;

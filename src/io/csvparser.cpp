@@ -85,7 +85,7 @@ QVector<Group *> CsvParser::parse(const QString &filePath)
     }
 
     if (state == Quoted) {
-        field += QLatin1Char('\n');
+        currentRow.append(field);
     } else if (state == PostQuote) {
         currentRow.append(field);
     } else if (!field.isEmpty() || state == Normal) {
