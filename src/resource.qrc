@@ -1,0 +1,10 @@
+<RCC>
+    <qresource prefix="/">
+        <file>icon/add.png</file>
+        <file>icon/delete.png</file>
+        <file>icon/paste.png</file>
+        <file>icon/copy.png</file>
+        <file>icon/fill-down.png</file>
+        <file>icon/fill-right.png</file>
+    </qresource>
+</RCC>
