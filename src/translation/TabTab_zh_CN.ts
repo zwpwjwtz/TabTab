@@ -216,6 +216,10 @@
         <translation> [已修改]</translation>
     </message>
     <message>
+        <source> [Layout: Locked]</source>
+        <translation> [布局：已锁定]</translation>
+    </message>
+    <message>
         <source> *</source>
         <translation> *</translation>
     </message>
@@ -287,6 +291,33 @@
     <message>
         <source>Export Single Table...</source>
         <translation>导出单个表格...</translation>
+    </message>
+</context>
+<context>
+    <name>LayoutLockManager</name>
+    <message>
+        <source>Locking layouts requires all tables to have identical geometry, but the current tables range from %1×%2 to %3×%4.
+
+Expand all tables to %5×%6?</source>
+        <translation>锁定布局要求所有表格具有相同的几何尺寸，但当前表格范围从 %1×%2 到 %3×%4。
+
+将所有表格扩展至 %5×%6？</translation>
+    </message>
+    <message>
+        <source>Layout Mismatch</source>
+        <translation>布局不匹配</translation>
+    </message>
+    <message>
+        <source>Locked Layout</source>
+        <translation>布局已锁定</translation>
+    </message>
+    <message>
+        <source>A row is about to be removed. Remove row %1 from all tables?</source>
+        <translation>即将删除一行。是否从所有表格中删除第 %1 行？</translation>
+    </message>
+    <message>
+        <source>A column is about to be removed. Remove column %1 from all tables?</source>
+        <translation>即将删除一列。是否从所有表格中删除第 %1 列？</translation>
     </message>
 </context>
 </TS>

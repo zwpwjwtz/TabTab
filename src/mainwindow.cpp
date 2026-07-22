@@ -10,6 +10,7 @@
 
 #include "core/document.h"
 #include "core/group.h"
+#include "core/layoutlockmanager.h"
 #include "core/table.h"
 #include "core/tablemodel.h"
 #include "io/fileparser.h"
@@ -24,6 +25,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_document(new Document(this))
     , m_treeModel(new ProjectTreeModel(this))
     , m_contextMenu(nullptr)
+    , m_lockManager(new LayoutLockManager(m_document, this))
 {
     ui->setupUi(this);
 
@@ -137,6 +139,14 @@ void MainWindow::setupConnections()
                               "XTSV, and XLSX formats.</p>"
                               "<p>Licensed under GNU GPLv3.</p>"));
     });
+
+    connect(ui->actionLockLayout, &QAction::toggled,
+            this, &MainWindow::onLockLayoutToggled);
+    connect(ui->buttonTableLockLayout, &QPushButton::toggled,
+            this, &MainWindow::onLockLayoutToggled);
+
+    connect(m_lockManager, &LayoutLockManager::lockedChanged,
+            this, &MainWindow::updateStatusBar);
 }
 
 bool MainWindow::maybeSave()
@@ -506,6 +516,24 @@ void MainWindow::onActiveTableChanged(Table *table)
     updateStatusBar();
 }
 
+void MainWindow::onLockLayoutToggled(bool checked)
+{
+    if (m_syncingLockState)
+        return;
+    m_syncingLockState = true;
+
+    ui->actionLockLayout->setChecked(checked);
+    ui->buttonTableLockLayout->setChecked(checked);
+    m_lockManager->setLocked(checked);
+
+    if (m_lockManager->isLocked() != checked) {
+        ui->actionLockLayout->setChecked(false);
+        ui->buttonTableLockLayout->setChecked(false);
+    }
+
+    m_syncingLockState = false;
+}
+
 void MainWindow::updateStatusBar()
 {
     Table *table = m_document->activeTable();
@@ -525,7 +553,10 @@ void MainWindow::updateStatusBar()
     setWindowTitle(title);
 
     if (!table) {
-        statusBar()->showMessage(tr("No table selected"));
+        QString msg = tr("No table selected");
+        if (m_lockManager->isLocked())
+            msg += tr(" [Layout: Locked]");
+        statusBar()->showMessage(msg);
         return;
     }
 
@@ -538,6 +569,9 @@ void MainWindow::updateStatusBar()
 
     if (table->isModified())
         msg += tr(" [Modified]");
+
+    if (m_lockManager->isLocked())
+        msg += tr(" [Layout: Locked]");
 
     statusBar()->showMessage(msg);
 }

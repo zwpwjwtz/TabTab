@@ -18,6 +18,7 @@ SOURCES += \
     core/table.cpp \
     core/group.cpp \
     core/document.cpp \
+    core/layoutlockmanager.cpp \
     io/fileparser.cpp \
     io/fileexporter.cpp \
     io/csvparser.cpp \
@@ -73,6 +74,7 @@ HEADERS += \
     core/table.h \
     core/group.h \
     core/document.h \
+    core/layoutlockmanager.h \
     io/fileparser.h \
     io/fileexporter.h \
     io/csvparser.h \

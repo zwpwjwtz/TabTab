@@ -171,6 +171,8 @@
     <addaction name="actionDuplicateTable"/>
     <addaction name="separator"/>
     <addaction name="actionRename"/>
+    <addaction name="separator"/>
+    <addaction name="actionLockLayout"/>
    </widget>
    <widget class="QMenu" name="menuHelp">
     <property name="title">
@@ -246,6 +248,14 @@
   <action name="actionAbout_TabTab">
    <property name="text">
     <string>About TabTab</string>
+   </property>
+  </action>
+  <action name="actionLockLayout">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Lock Layout</string>
    </property>
   </action>
  </widget>

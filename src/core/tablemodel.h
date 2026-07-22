@@ -44,8 +44,14 @@ public:
 
     void clear();
 
+    void cancelRemoval() { m_removalCanceled = true; }
+
 signals:
     void modified();
+    void rowInserted(int row);
+    void columnInserted(int col);
+    void rowAboutToBeRemoved(int row);
+    void columnAboutToBeRemoved(int col);
 
 private:
     int colCount() const;
@@ -55,6 +61,7 @@ private:
     QStringList m_rowHeaders;
     bool m_hasRowHeaders = false;
     bool m_autoParse = true;
+    bool m_removalCanceled = false;
 };
 
 #endif // TABLEMODEL_H

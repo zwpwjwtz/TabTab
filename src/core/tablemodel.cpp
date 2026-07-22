@@ -205,6 +205,7 @@ void TableModel::insertRow(int row)
     }
 
     emit modified();
+    emit rowInserted(row);
 }
 
 void TableModel::insertColumn(int col)
@@ -221,12 +222,19 @@ void TableModel::insertColumn(int col)
     m_columnHeaders.insert(col, QString::number(col + 1));
     emit headerDataChanged(Qt::Horizontal, col, m_columnHeaders.size() - 1);
     emit modified();
+    emit columnInserted(col);
 }
 
 void TableModel::removeRow(int row)
 {
     if (row < 0 || row >= m_data.size())
         return;
+
+    emit rowAboutToBeRemoved(row);
+    if (m_removalCanceled) {
+        m_removalCanceled = false;
+        return;
+    }
 
     beginRemoveRows(QModelIndex(), row, row);
     m_data.remove(row);
@@ -246,6 +254,12 @@ void TableModel::removeColumn(int col)
     int cols = colCount();
     if (col < 0 || col >= cols)
         return;
+
+    emit columnAboutToBeRemoved(col);
+    if (m_removalCanceled) {
+        m_removalCanceled = false;
+        return;
+    }
 
     beginRemoveColumns(QModelIndex(), col, col);
     for (auto &row : m_data)

@@ -12,6 +12,7 @@ class Group;
 class Table;
 class ProjectTreeModel;
 class TreeContextMenu;
+class LayoutLockManager;
 
 class MainWindow : public QMainWindow
 {
@@ -41,6 +42,7 @@ private slots:
 
     void onTreeSelectionChanged();
     void onActiveTableChanged(Table *table);
+    void onLockLayoutToggled(bool checked);
 
 private:
     void setupShortcuts();
@@ -56,7 +58,9 @@ private:
     Document *m_document;
     ProjectTreeModel *m_treeModel;
     TreeContextMenu *m_contextMenu;
+    LayoutLockManager *m_lockManager;
     Table *m_connectedTable = nullptr;
+    bool m_syncingLockState = false;
 };
 
 #endif // MAINWINDOW_H
