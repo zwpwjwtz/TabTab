@@ -241,6 +241,30 @@
         <source>Frame</source>
         <translation>表格框架</translation>
     </message>
+    <message>
+        <source>Insert Column Before</source>
+        <translation>在前方插入列</translation>
+    </message>
+    <message>
+        <source>Insert Column After</source>
+        <translation>在后方插入列</translation>
+    </message>
+    <message>
+        <source>Remove Column</source>
+        <translation>删除列</translation>
+    </message>
+    <message>
+        <source>Insert Row Before</source>
+        <translation>在上方插入行</translation>
+    </message>
+    <message>
+        <source>Insert Row After</source>
+        <translation>在下方插入行</translation>
+    </message>
+    <message>
+        <source>Remove Row</source>
+        <translation>删除行</translation>
+    </message>
 </context>
 <context>
     <name>TreeContextMenu</name>

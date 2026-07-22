@@ -200,7 +200,7 @@ void TableModel::insertRow(int row)
     endInsertRows();
 
     if (m_hasRowHeaders) {
-        m_rowHeaders.insert(row, QString());
+        m_rowHeaders.insert(row, QString::number(row + 1));
         emit headerDataChanged(Qt::Vertical, row, m_rowHeaders.size() - 1);
     }
 

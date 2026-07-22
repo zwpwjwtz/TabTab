@@ -1,9 +1,11 @@
 #include "tableframe.h"
 #include "ui_tableframe.h"
 
-#include <QClipboard>
 #include <QApplication>
+#include <QClipboard>
+#include <QHeaderView>
 #include <QItemSelectionModel>
+#include <QMenu>
 
 #include "core/tablemodel.h"
 
@@ -21,6 +23,12 @@ TableFrame::TableFrame(QWidget *parent) :
             this, &TableFrame::fillRight);
     connect(ui->buttonFillVertical, &QPushButton::clicked,
             this, &TableFrame::fillDown);
+    connect(ui->buttonAddRow, &QPushButton::clicked,
+            this, &TableFrame::insertRowBelow);
+    connect(ui->buttonAddColumn, &QPushButton::clicked,
+            this, &TableFrame::insertColumnRight);
+
+    setupHeaderContextMenus();
 }
 
 TableFrame::~TableFrame()
@@ -48,6 +56,117 @@ void TableFrame::connectModelSignals(TableModel *model)
     connect(model, &TableModel::modified, this, [this]() {
         emit modified();
     });
+}
+
+void TableFrame::setupHeaderContextMenus()
+{
+    auto *hHeader = ui->tableView->horizontalHeader();
+    hHeader->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(hHeader, &QHeaderView::customContextMenuRequested,
+            this, [this, hHeader](const QPoint &pos) {
+        int logicalIndex = hHeader->logicalIndexAt(pos);
+        if (logicalIndex >= 0)
+            onHorizontalHeaderContextMenu(logicalIndex);
+    });
+
+    auto *vHeader = ui->tableView->verticalHeader();
+    vHeader->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(vHeader, &QHeaderView::customContextMenuRequested,
+            this, [this, vHeader](const QPoint &pos) {
+        int logicalIndex = vHeader->logicalIndexAt(pos);
+        if (logicalIndex >= 0)
+            onVerticalHeaderContextMenu(logicalIndex);
+    });
+}
+
+void TableFrame::onHorizontalHeaderContextMenu(int logicalIndex)
+{
+    if (!m_currentModel)
+        return;
+
+    QMenu menu;
+
+    QAction *actionInsertBefore = menu.addAction(tr("Insert Column Before"));
+    connect(actionInsertBefore, &QAction::triggered, this, [this, logicalIndex]() {
+        m_currentModel->insertColumn(logicalIndex);
+    });
+
+    QAction *actionInsertAfter = menu.addAction(tr("Insert Column After"));
+    connect(actionInsertAfter, &QAction::triggered, this, [this, logicalIndex]() {
+        m_currentModel->insertColumn(logicalIndex + 1);
+    });
+
+    if (isColumnFullySelected(logicalIndex)) {
+        menu.addSeparator();
+        QAction *actionRemove = menu.addAction(tr("Remove Column"));
+        connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
+            m_currentModel->removeColumn(logicalIndex);
+        });
+    }
+
+    menu.exec(QCursor::pos());
+}
+
+void TableFrame::onVerticalHeaderContextMenu(int logicalIndex)
+{
+    if (!m_currentModel)
+        return;
+
+    QMenu menu;
+
+    QAction *actionInsertBefore = menu.addAction(tr("Insert Row Before"));
+    connect(actionInsertBefore, &QAction::triggered, this, [this, logicalIndex]() {
+        m_currentModel->insertRow(logicalIndex);
+    });
+
+    QAction *actionInsertAfter = menu.addAction(tr("Insert Row After"));
+    connect(actionInsertAfter, &QAction::triggered, this, [this, logicalIndex]() {
+        m_currentModel->insertRow(logicalIndex + 1);
+    });
+
+    if (isRowFullySelected(logicalIndex)) {
+        menu.addSeparator();
+        QAction *actionRemove = menu.addAction(tr("Remove Row"));
+        connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
+            m_currentModel->removeRow(logicalIndex);
+        });
+    }
+
+    menu.exec(QCursor::pos());
+}
+
+bool TableFrame::isRowFullySelected(int row) const
+{
+    if (!m_currentModel)
+        return false;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return false;
+
+    int cols = m_currentModel->columnCount();
+    for (int c = 0; c < cols; ++c) {
+        if (!sel->isSelected(m_currentModel->index(row, c)))
+            return false;
+    }
+    return true;
+}
+
+bool TableFrame::isColumnFullySelected(int col) const
+{
+    if (!m_currentModel)
+        return false;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return false;
+
+    int rows = m_currentModel->rowCount();
+    for (int r = 0; r < rows; ++r) {
+        if (!sel->isSelected(m_currentModel->index(r, col)))
+            return false;
+    }
+    return true;
 }
 
 void TableFrame::copySelection()
@@ -125,9 +244,8 @@ void TableFrame::pasteFromClipboard()
 
     QStringList lines = text.split(QLatin1Char('\n'));
     QList<QStringList> grid;
-    for (const QString &line : lines) {
+    for (const QString &line : lines)
         grid.append(line.split(QLatin1Char('\t')));
-    }
 
     int startRow = anchor.row();
     int startCol = anchor.column();
@@ -205,4 +323,104 @@ void TableFrame::fillRight()
 
     for (int r = minRow; r <= maxRow; ++r)
         m_currentModel->fillRight(r, minCol, maxCol);
+}
+
+void TableFrame::insertRowAbove()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    int row = 0;
+    if (sel) {
+        QModelIndex current = ui->tableView->currentIndex();
+        if (current.isValid())
+            row = current.row();
+    }
+    m_currentModel->insertRow(row);
+}
+
+void TableFrame::insertRowBelow()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    int row = 0;
+    if (sel) {
+        QModelIndex current = ui->tableView->currentIndex();
+        if (current.isValid())
+            row = current.row() + 1;
+    }
+    m_currentModel->insertRow(row);
+}
+
+void TableFrame::insertColumnLeft()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    int col = 0;
+    if (sel) {
+        QModelIndex current = ui->tableView->currentIndex();
+        if (current.isValid())
+            col = current.column();
+    }
+    m_currentModel->insertColumn(col);
+}
+
+void TableFrame::insertColumnRight()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    int col = 0;
+    if (sel) {
+        QModelIndex current = ui->tableView->currentIndex();
+        if (current.isValid())
+            col = current.column() + 1;
+    }
+    m_currentModel->insertColumn(col);
+}
+
+void TableFrame::removeRowsSelection()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return;
+
+    int rowCount = m_currentModel->rowCount();
+    QList<int> rowsToRemove;
+    for (int r = 0; r < rowCount; ++r) {
+        if (isRowFullySelected(r))
+            rowsToRemove.append(r);
+    }
+
+    for (int i = rowsToRemove.size() - 1; i >= 0; --i)
+        m_currentModel->removeRow(rowsToRemove[i]);
+}
+
+void TableFrame::removeColumnsSelection()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return;
+
+    int colCount = m_currentModel->columnCount();
+    QList<int> colsToRemove;
+    for (int c = 0; c < colCount; ++c) {
+        if (isColumnFullySelected(c))
+            colsToRemove.append(c);
+    }
+
+    for (int i = colsToRemove.size() - 1; i >= 0; --i)
+        m_currentModel->removeColumn(colsToRemove[i]);
 }

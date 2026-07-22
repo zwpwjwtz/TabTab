@@ -4,6 +4,7 @@
 #include <QFrame>
 
 class TableModel;
+class QHeaderView;
 
 namespace Ui {
 class TableFrame;
@@ -21,6 +22,12 @@ public slots:
     void setTableModel(TableModel *model);
     void copySelection();
     void pasteFromClipboard();
+    void insertRowAbove();
+    void insertRowBelow();
+    void insertColumnLeft();
+    void insertColumnRight();
+    void removeRowsSelection();
+    void removeColumnsSelection();
 
 signals:
     void modified();
@@ -28,9 +35,14 @@ signals:
 private slots:
     void fillDown();
     void fillRight();
+    void onHorizontalHeaderContextMenu(int logicalIndex);
+    void onVerticalHeaderContextMenu(int logicalIndex);
 
 private:
     void connectModelSignals(TableModel *model);
+    void setupHeaderContextMenus();
+    bool isRowFullySelected(int row) const;
+    bool isColumnFullySelected(int col) const;
 
     Ui::TableFrame *ui;
     TableModel *m_currentModel = nullptr;

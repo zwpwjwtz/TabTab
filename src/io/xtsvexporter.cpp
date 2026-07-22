@@ -41,10 +41,7 @@ bool XtsvExporter::exportTable(Table *table, const QString &filePath)
     stream << Qt::endl;
 
     for (int r = 0; r < rows; ++r) {
-        QString rowHeader;
-        if (model->hasRowHeaders())
-            rowHeader = model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
-        stream << rowHeader;
+        stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
 
         for (int c = 0; c < cols; ++c) {
             stream << QLatin1Char('\t');
@@ -95,10 +92,7 @@ bool XtsvExporter::exportDocument(Document *document, const QString &filePath)
             stream << Qt::endl;
 
             for (int r = 0; r < rows; ++r) {
-                QString rowHeader;
-                if (model->hasRowHeaders())
-                    rowHeader = model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
-                stream << rowHeader;
+                stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
 
                 for (int c = 0; c < cols; ++c) {
                     stream << QLatin1Char('\t')

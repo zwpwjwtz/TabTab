@@ -9,6 +9,7 @@
 *.o
 *.obj
 *.orig
+*.old
 *.rej
 *.so
 *.so.*
