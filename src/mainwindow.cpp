@@ -39,6 +39,8 @@ MainWindow::MainWindow(QWidget *parent)
     setupShortcuts();
     setupConnections();
 
+    onActiveTableChanged(nullptr);
+
     statusBar()->showMessage(tr("Ready"));
 }
 
@@ -497,6 +499,9 @@ void MainWindow::onActiveTableChanged(Table *table)
     } else {
         frame->setTableModel(nullptr);
     }
+
+    ui->buttonTableDelete->setEnabled(table != nullptr);
+    ui->buttonTableDuplicate->setEnabled(table != nullptr);
 
     updateStatusBar();
 }

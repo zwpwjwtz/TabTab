@@ -45,6 +45,14 @@ void TableFrame::setTableModel(TableModel *model)
     m_currentModel = model;
     ui->tableView->setModel(model);
 
+    bool hasModel = (model != nullptr);
+    ui->buttonCopy->setEnabled(hasModel);
+    ui->buttonPaste->setEnabled(hasModel);
+    ui->buttonFillHorizontal->setEnabled(hasModel);
+    ui->buttonFillVertical->setEnabled(hasModel);
+    ui->buttonAddRow->setEnabled(hasModel);
+    ui->buttonAddColumn->setEnabled(hasModel);
+
     if (!model)
         return;
 
