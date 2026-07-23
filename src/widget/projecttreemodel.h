@@ -28,6 +28,9 @@ public:
 
     Table *tableForIndex(const QModelIndex &index) const;
 
+signals:
+    void groupInsertComplete(int index);
+
 private slots:
     void onGroupAboutToBeInserted(int index);
     void onGroupInserted(int index);

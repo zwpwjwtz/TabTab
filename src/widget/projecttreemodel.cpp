@@ -243,6 +243,8 @@ void ProjectTreeModel::onGroupInserted(int index)
         if (gIdx >= 0)
             onTableRemoved(gIdx, tableIndex);
     });
+
+    emit groupInsertComplete(index);
 }
 
 void ProjectTreeModel::onGroupAboutToBeRemoved(int index)

@@ -118,6 +118,12 @@ void MainWindow::setupConnections()
     connect(m_document, &Document::activeTableChanged,
             this, &MainWindow::onActiveTableChanged);
 
+    connect(m_treeModel, &ProjectTreeModel::groupInsertComplete,
+            this, [this](int index) {
+        QModelIndex idx = m_treeModel->index(index, 0, QModelIndex());
+        ui->viewTableTree->expand(idx);
+    });
+
     connect(m_contextMenu, &TreeContextMenu::addGroupRequested,
             this, &MainWindow::onAddGroup);
     connect(m_contextMenu, &TreeContextMenu::addTableRequested,
