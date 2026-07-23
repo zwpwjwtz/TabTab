@@ -13,6 +13,17 @@
 
 using namespace QXlsx;
 
+static int findLastNonEmptyRow(TableModel *model, int fromRow, int colCount)
+{
+    for (int r = fromRow; r >= 0; --r) {
+        for (int c = 0; c < colCount; ++c) {
+            if (!model->cellAt(r, c).raw.isEmpty())
+                return r;
+        }
+    }
+    return -1;
+}
+
 QVector<Group *> XlsxParser::parse(const QString &filePath)
 {
     Document doc(filePath);
@@ -61,6 +72,13 @@ QVector<Group *> XlsxParser::parse(const QString &filePath)
                 if (val.isValid())
                     model->setCellAt(r - 1, c, CellData::parse(val.toString()));
             }
+        }
+
+        int lastNonEmpty = findLastNonEmptyRow(model, rowCount - 2, colCount);
+        if (lastNonEmpty < 0) {
+            model->setDimensions(0, colCount);
+        } else if (lastNonEmpty < rowCount - 2) {
+            model->setDimensions(lastNonEmpty + 1, colCount);
         }
 
         table->setModified(false);
