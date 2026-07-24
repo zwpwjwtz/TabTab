@@ -4,9 +4,14 @@
 #include <QLocale>
 #include <QTranslator>
 
+#include "io/schemaregistry.h"
+#include "io/tecanicontrolparser.h"
+
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+
+    SchemaRegistry::instance().registerParser(new TecanIControlParser());
 
     QTranslator translator;
     const QStringList uiLanguages = QLocale::system().uiLanguages();

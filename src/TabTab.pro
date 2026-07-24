@@ -29,6 +29,8 @@ SOURCES += \
     io/xtsvexporter.cpp \
     io/xlsxparser.cpp \
     io/xlsxexporter.cpp \
+    io/schemaregistry.cpp \
+    io/tecanicontrolparser.cpp \
     3rdparty/QXlsx/source/xlsxabstractooxmlfile.cpp \
     3rdparty/QXlsx/source/xlsxabstractsheet.cpp \
     3rdparty/QXlsx/source/xlsxcell.cpp \
@@ -85,6 +87,9 @@ HEADERS += \
     io/xtsvexporter.h \
     io/xlsxparser.h \
     io/xlsxexporter.h \
+    io/schemaparser.h \
+    io/schemaregistry.h \
+    io/tecanicontrolparser.h \
     3rdparty/QXlsx/header/xlsxabstractooxmlfile.h \
     3rdparty/QXlsx/header/xlsxabstractooxmlfile_p.h \
     3rdparty/QXlsx/header/xlsxabstractsheet.h \

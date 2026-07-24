@@ -4,6 +4,7 @@
 #include <QCloseEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QShortcut>
 #include <QStatusBar>
@@ -15,6 +16,8 @@
 #include "core/tablemodel.h"
 #include "io/fileparser.h"
 #include "io/fileexporter.h"
+#include "io/schemaparser.h"
+#include "io/schemaregistry.h"
 #include "widget/projecttreemodel.h"
 #include "widget/tableframe.h"
 #include "widget/treecontextmenu.h"
@@ -81,6 +84,8 @@ void MainWindow::setupConnections()
             this, &MainWindow::onActionNew);
     connect(ui->actionOpen, &QAction::triggered,
             this, &MainWindow::onActionOpen);
+    connect(ui->actionImportWithSchema, &QAction::triggered,
+            this, &MainWindow::onActionImportWithSchema);
     connect(ui->actionSave, &QAction::triggered,
             this, &MainWindow::onActionExport);
     connect(ui->actionExportSingle, &QAction::triggered,
@@ -197,8 +202,231 @@ void MainWindow::onActionOpen()
         importFile(filePath);
 }
 
+ParseResult MainWindow::resolveMultiSheetImport(SchemaParser *parser,
+                                                  const QString &filePath,
+                                                  const ParseResult &initial)
+{
+    if (!initial.document || !parser)
+        return {};
+
+    if (!initial.hasMultipleValid())
+        return initial;
+
+    QStringList choices;
+    choices.append(tr("First valid sheet (%1)").arg(initial.validSheetNames.first()));
+    for (const QString &sn : initial.validSheetNames)
+        choices.append(tr("Sheet: %1").arg(sn));
+    choices.append(tr("All sheets (independent subsections)"));
+    choices.append(tr("All sheets (merge by measurement type)"));
+
+    bool ok = false;
+    QString sel = QInputDialog::getItem(
+        this, tr("Multiple Valid Sheets Found"),
+        tr("File contains %1 valid sheet(s). Choose how to import:\n\nSkipped: %2 sheet(s)")
+            .arg(initial.validSheetNames.size())
+            .arg(initial.skippedSheetNames.size()),
+        choices, 0, false, &ok);
+
+    if (!ok)
+        return {};
+
+    int idx = choices.indexOf(sel);
+    MergeMode effectiveMode = MergeMode::MergeNone;
+    QString chosenSheet;
+
+    if (idx == 0) {
+        return initial;
+    } else if (idx <= initial.validSheetNames.size()) {
+        chosenSheet = initial.validSheetNames[idx - 1];
+    } else if (idx == initial.validSheetNames.size() + 1) {
+        effectiveMode = MergeMode::MergeIndependent;
+    } else {
+        effectiveMode = MergeMode::MergeByType;
+    }
+
+    return parser->parse(filePath, effectiveMode, chosenSheet);
+}
+
+void MainWindow::onActionImportWithSchema()
+{
+    QList<SchemaParser *> parsers = SchemaRegistry::instance().parsers();
+    if (parsers.isEmpty()) {
+        QMessageBox::information(this, tr("Import with Schema"),
+                                 tr("No instrument schema parsers are available."));
+        return;
+    }
+
+    QStringList names;
+    for (SchemaParser *p : parsers)
+        names.append(p->schemaName());
+
+    bool ok = false;
+    QString choice = QInputDialog::getItem(this, tr("Import with Schema"),
+                                           tr("Select the instrument format:"),
+                                           names, 0, false, &ok);
+    if (!ok || choice.isEmpty())
+        return;
+
+    SchemaParser *parser = nullptr;
+    for (SchemaParser *p : parsers) {
+        if (p->schemaName() == choice) {
+            parser = p;
+            break;
+        }
+    }
+    if (!parser)
+        return;
+
+    QStringList exts = parser->supportedExtensions();
+    QStringList filters;
+    for (const QString &ext : exts)
+        filters.append(QStringLiteral("*.") + ext);
+
+    QString filter = tr("%1 Files (%2)")
+                         .arg(parser->schemaName(), filters.join(QLatin1Char(' ')));
+    filter += QStringLiteral(";;") + tr("All Files (*)");
+
+    QString filePath = QFileDialog::getOpenFileName(
+        this, tr("Import %1 File").arg(parser->schemaName()), QString(), filter);
+
+    if (filePath.isEmpty())
+        return;
+
+    ParseResult result = parser->parse(filePath, MergeMode::MergeNone);
+
+    if (!result.document || result.document->groupCount() == 0) {
+        QMessageBox::warning(this, tr("Import Error"),
+                             tr("Failed to parse file with schema %1:\n%2")
+                                 .arg(parser->schemaName(), filePath));
+        delete result.document;
+        return;
+    }
+
+    if (result.hasMultipleValid()) {
+        ParseResult chosen = resolveMultiSheetImport(parser, filePath, result);
+        if (!chosen.document) {
+            delete result.document;
+            return;
+        }
+        if (chosen.document != result.document) {
+            delete result.document;
+            result = chosen;
+        }
+    } else if (!result.document || result.document->groupCount() == 0) {
+        QMessageBox::warning(this, tr("Import Error"),
+                             tr("Failed to parse file with schema %1:\n%2")
+                                 .arg(parser->schemaName(), filePath));
+        delete result.document;
+        return;
+    }
+
+    // Show summary of skipped/warnings
+    QString summary;
+    if (!result.skippedSheetNames.isEmpty()) {
+        summary += tr("Skipped sheets:\n");
+        for (int i = 0; i < result.skippedSheetNames.size(); ++i)
+            summary += tr("  \u2022 %1 \u2014 %2\n")
+                           .arg(result.skippedSheetNames[i], result.skipReasons.value(i));
+    }
+    if (!result.warnings.isEmpty()) {
+        if (!summary.isEmpty()) summary += QLatin1Char('\n');
+        summary += tr("Warnings:\n");
+        for (const QString &w : result.warnings)
+            summary += QStringLiteral("  \u2022 %1\n").arg(w);
+    }
+    if (!summary.isEmpty())
+        QMessageBox::information(this, tr("Import Summary"), summary);
+
+    // Transfer groups
+    while (result.document->groupCount() > 0) {
+        Group *g = result.document->takeGroup(0);
+        m_document->addGroup(g);
+    }
+    delete result.document;
+
+    // Select first table
+    Table *firstTable = nullptr;
+    for (int gi = 0; gi < m_document->groupCount() && !firstTable; ++gi) {
+        if (m_document->group(gi)->tableCount() > 0)
+            firstTable = m_document->group(gi)->table(0);
+    }
+    if (firstTable)
+        m_document->setActiveTable(firstTable);
+
+    for (int gi = 0; gi < m_document->groupCount(); ++gi) {
+        QModelIndex idx = m_treeModel->index(gi, 0);
+        ui->viewTableTree->expand(idx);
+    }
+
+    updateStatusBar();
+}
+
 void MainWindow::importFile(const QString &filePath)
 {
+    SchemaParser *schemaParser = SchemaRegistry::instance().findForFile(filePath);
+    if (schemaParser) {
+        ParseResult result = schemaParser->parse(filePath, MergeMode::MergeNone);
+        if (!result.document || result.document->groupCount() == 0) {
+            QMessageBox::warning(this, tr("Import Error"),
+                                 tr("Failed to parse file: %1").arg(filePath));
+            delete result.document;
+            return;
+        }
+
+        int tableCount = 0;
+        for (int gi = 0; gi < result.document->groupCount(); ++gi)
+            tableCount += result.document->group(gi)->tableCount();
+
+        if (result.hasMultipleValid()) {
+            ParseResult chosen = resolveMultiSheetImport(schemaParser, filePath, result);
+            if (!chosen.document) {
+                delete result.document;
+                return;
+            }
+            if (chosen.document != result.document) {
+                delete result.document;
+                result = chosen;
+            }
+        } else if (!result.skippedSheetNames.isEmpty() || !result.warnings.isEmpty()) {
+            QString msg;
+            if (!result.skippedSheetNames.isEmpty()) {
+                msg += tr("Skipped sheets:\n");
+                for (int i = 0; i < result.skippedSheetNames.size(); ++i)
+                    msg += tr("  \u2022 %1 \u2014 %2\n")
+                               .arg(result.skippedSheetNames[i], result.skipReasons.value(i));
+            }
+            if (!result.warnings.isEmpty()) {
+                if (!msg.isEmpty()) msg += QLatin1Char('\n');
+                msg += tr("Warnings:\n");
+                for (const QString &w : result.warnings)
+                    msg += QStringLiteral("  \u2022 %1\n").arg(w);
+            }
+            if (!msg.isEmpty())
+                QMessageBox::information(this, tr("Import Summary"), msg);
+        }
+
+        while (result.document->groupCount() > 0) {
+            Group *g = result.document->takeGroup(0);
+            m_document->addGroup(g);
+        }
+        delete result.document;
+
+        // Set active table from first group with tables
+        Table *firstTable = nullptr;
+        for (int gi = 0; gi < m_document->groupCount() && !firstTable; ++gi) {
+            if (m_document->group(gi)->tableCount() > 0)
+                firstTable = m_document->group(gi)->table(0);
+        }
+        if (firstTable) {
+            m_document->setActiveTable(firstTable);
+            QModelIndex idx = m_treeModel->index(0, 0);
+            ui->viewTableTree->expand(idx);
+        }
+
+        updateStatusBar();
+        return;
+    }
+
     FileFormat format = FileParser::detectFormat(filePath);
     if (format == FileFormat::Unknown) {
         QMessageBox::warning(this, tr("Import Error"),

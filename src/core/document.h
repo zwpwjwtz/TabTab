@@ -24,6 +24,7 @@ public:
     void addGroup(Group *group);
     void removeGroup(int index);
     void removeGroup(Group *group);
+    Group *takeGroup(int index);
 
     Table *activeTable() const;
     void setActiveTable(Table *table);

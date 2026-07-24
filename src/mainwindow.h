@@ -13,6 +13,8 @@ class Table;
 class ProjectTreeModel;
 class TreeContextMenu;
 class LayoutLockManager;
+class SchemaParser;
+struct ParseResult;
 
 class MainWindow : public QMainWindow
 {
@@ -28,6 +30,7 @@ protected:
 private slots:
     void onActionNew();
     void onActionOpen();
+    void onActionImportWithSchema();
     void onActionExport();
     void onActionExportSingle();
 
@@ -52,6 +55,8 @@ private:
     bool maybeSave();
 
     void importFile(const QString &filePath);
+    ParseResult resolveMultiSheetImport(SchemaParser *parser, const QString &filePath,
+                                         const ParseResult &initial);
     QStringList supportedFormats() const;
 
     Ui::MainWindow *ui;

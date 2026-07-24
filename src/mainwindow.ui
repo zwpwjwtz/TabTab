@@ -148,7 +148,8 @@
     <addaction name="actionNew"/>
     <addaction name="separator"/>
     <addaction name="actionOpen"/>
-    <addaction name="actionSave"/>
+     <addaction name="actionImportWithSchema"/>
+     <addaction name="actionSave"/>
     <addaction name="actionExportSingle"/>
     <addaction name="separator"/>
     <addaction name="actionExit"/>
@@ -193,6 +194,11 @@
   <action name="actionOpen">
    <property name="text">
     <string>&amp;Import...</string>
+   </property>
+  </action>
+  <action name="actionImportWithSchema">
+   <property name="text">
+    <string>Import with Schema...</string>
    </property>
   </action>
   <action name="actionSave">

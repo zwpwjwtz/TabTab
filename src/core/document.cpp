@@ -83,6 +83,29 @@ void Document::removeGroup(Group *group)
         removeGroup(idx);
 }
 
+Group *Document::takeGroup(int index)
+{
+    if (index < 0 || index >= m_groups.size())
+        return nullptr;
+
+    Group *g = m_groups[index];
+
+    for (int i = 0; i < g->tableCount(); ++i) {
+        if (g->table(i) == m_activeTable) {
+            m_activeTable = nullptr;
+            emit activeTableChanged(nullptr);
+            break;
+        }
+    }
+
+    emit groupAboutToBeRemoved(index);
+    m_groups.remove(index);
+    g->setParent(nullptr);
+    emit groupRemoved(index);
+
+    return g;
+}
+
 Table *Document::activeTable() const
 {
     return m_activeTable;
