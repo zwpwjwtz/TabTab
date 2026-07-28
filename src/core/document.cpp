@@ -167,9 +167,12 @@ bool Document::hasModified() const
 
 void Document::clear()
 {
+    if (m_activeTable) {
+        m_activeTable = nullptr;
+        emit activeTableChanged(nullptr);
+    }
+
     while (!m_groups.isEmpty()) {
         removeGroup(0);
     }
-    m_activeTable = nullptr;
-    emit activeTableChanged(nullptr);
 }

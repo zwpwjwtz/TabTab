@@ -66,6 +66,7 @@ private:
     LayoutLockManager *m_lockManager;
     Table *m_connectedTable = nullptr;
     bool m_syncingLockState = false;
+    bool m_clearing = false;
 };
 
 #endif // MAINWINDOW_H

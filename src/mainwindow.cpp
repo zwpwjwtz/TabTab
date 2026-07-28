@@ -179,7 +179,10 @@ void MainWindow::onActionNew()
     if (!maybeSave())
         return;
 
+    m_clearing = true;
     m_document->clear();
+    m_clearing = false;
+
     updateStatusBar();
     statusBar()->showMessage(tr("Ready"), 3000);
 }
@@ -710,6 +713,9 @@ void MainWindow::onPaste()
 
 void MainWindow::onTreeSelectionChanged()
 {
+    if (m_clearing)
+        return;
+
     QModelIndex current = ui->viewTableTree->currentIndex();
     if (!current.isValid())
         return;
