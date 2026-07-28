@@ -87,7 +87,8 @@ static CollectedRows collectRows(const QList<QStringList> &rows)
         if (rowStartsWith(rows, r, QStringLiteral("Label:")))
             cr.labelRows.append(r);
         if (rows[r].value(0) == QStringLiteral("<>")
-            && rows[r].value(1) == QStringLiteral("1"))
+            && !rows[r].value(1).isEmpty()
+            && rows[r].value(1).toInt() > 0)
             cr.gridHeaderRows.append(r);
     }
     return cr;
@@ -168,20 +169,35 @@ static GridData parseGrid(int gridRow, const QList<QStringList> &rows)
         return gd;
 
     const QStringList &header = rows[gridRow];
-    for (int c = 1; c < header.size(); ++c)
-        gd.colHeaders.append(header[c]);
-
-    for (int r = gridRow + 1; r < qMin(gridRow + 9, rows.size()); ++r) {
-        const QStringList &row = rows[r];
-        if (row.isEmpty())
+    for (int c = 1; c < header.size(); ++c) {
+        bool ok = false;
+        header[c].toInt(&ok);
+        if (ok)
+            gd.colHeaders.append(header[c]);
+        else
             break;
-        gd.rowHeaders.append(row.value(0));
+    }
+
+    int maxCols = gd.colHeaders.size();
+
+    for (int r = gridRow + 1; r < rows.size(); ++r) {
+        const QStringList &row = rows[r];
+        QString firstCell = row.value(0);
+        if (firstCell.isEmpty())
+            break;
+        if (firstCell == QStringLiteral("<>")
+            || firstCell.startsWith(QStringLiteral("Label:"), Qt::CaseInsensitive)
+            || firstCell.startsWith(QStringLiteral("End Time:"), Qt::CaseInsensitive))
+            break;
+
+        gd.rowHeaders.append(firstCell);
 
         QStringList dataRow;
-        for (int c = 1; c < header.size(); ++c)
-            dataRow.append(row.value(c));
+        for (int c = 0; c < maxCols; ++c)
+            dataRow.append(row.value(c + 1));
         gd.data.append(dataRow);
     }
+
     return gd;
 }
 
