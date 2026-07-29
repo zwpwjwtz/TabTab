@@ -609,12 +609,24 @@ void MainWindow::onAddTable()
 
     if (current.isValid()) {
         auto *obj = static_cast<QObject *>(current.internalPointer());
-        if (auto *g = qobject_cast<Group *>(obj))
-            targetGroup = g;
-        else if (qobject_cast<Table *>(obj)) {
+        if (auto *g = qobject_cast<Group *>(obj)) {
+            if (!g->isKeyValue())
+                targetGroup = g;
+        } else if (qobject_cast<Table *>(obj)) {
             QModelIndex parentIdx = m_treeModel->parent(current);
             if (parentIdx.isValid())
                 targetGroup = static_cast<Group *>(parentIdx.internalPointer());
+        }
+    }
+
+    if (!targetGroup || targetGroup->isKeyValue()) {
+        targetGroup = nullptr;
+        for (int i = m_document->groupCount() - 1; i >= 0; --i) {
+            Group *g = m_document->group(i);
+            if (g && !g->isKeyValue() && g->tableCount() > 0) {
+                targetGroup = g;
+                break;
+            }
         }
     }
 
@@ -624,7 +636,14 @@ void MainWindow::onAddTable()
             m_document->addGroup(g);
             targetGroup = g;
         } else {
-            targetGroup = m_document->group(m_document->groupCount() - 1);
+            Group *last = m_document->group(m_document->groupCount() - 1);
+            if (last->isKeyValue()) {
+                auto *g = new Group(tr("Group 1"));
+                m_document->addGroup(g);
+                targetGroup = g;
+            } else {
+                targetGroup = last;
+            }
         }
     }
 

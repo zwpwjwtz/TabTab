@@ -170,7 +170,11 @@ Qt::ItemFlags ProjectTreeModel::flags(const QModelIndex &index) const
     Qt::ItemFlags f = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 
     auto *obj = static_cast<QObject *>(index.internalPointer());
-    if (qobject_cast<Group *>(obj) || qobject_cast<Table *>(obj)) {
+    if (auto *group = qobject_cast<Group *>(obj)) {
+        if (index.column() == 0
+            || (index.column() == 1 && group->isKeyValue()))
+            f |= Qt::ItemIsEditable;
+    } else if (qobject_cast<Table *>(obj)) {
         if (index.column() == 0)
             f |= Qt::ItemIsEditable;
     }
@@ -186,7 +190,13 @@ bool ProjectTreeModel::setData(const QModelIndex &index, const QVariant &value, 
     auto *obj = static_cast<QObject *>(index.internalPointer());
 
     if (auto *group = qobject_cast<Group *>(obj)) {
-        group->setName(value.toString());
+        if (index.column() == 0) {
+            group->setName(value.toString());
+        } else if (index.column() == 1 && group->isKeyValue()) {
+            group->setValue(value.toString());
+        } else {
+            return false;
+        }
         emit dataChanged(index, index, {Qt::DisplayRole});
         return true;
     }
@@ -224,6 +234,10 @@ void ProjectTreeModel::onGroupInserted(int index)
 
     connect(group, &Group::nameChanged, this, [this, group]() {
         onGroupNameChanged(group);
+    });
+
+    connect(group, &Group::valueChanged, this, [this, group]() {
+        onGroupValueChanged(group);
     });
 
     connect(group, &Group::tableAdded, this, [this, group](int tableIndex) {
@@ -307,6 +321,17 @@ void ProjectTreeModel::onGroupNameChanged(Group *group)
     int row = m_document->groups().indexOf(group);
     if (row >= 0) {
         QModelIndex idx = this->index(row, 0, QModelIndex());
+        emit dataChanged(idx, idx, {Qt::DisplayRole});
+    }
+}
+
+void ProjectTreeModel::onGroupValueChanged(Group *group)
+{
+    if (!m_document)
+        return;
+    int row = m_document->groups().indexOf(group);
+    if (row >= 0) {
+        QModelIndex idx = this->index(row, 1, QModelIndex());
         emit dataChanged(idx, idx, {Qt::DisplayRole});
     }
 }

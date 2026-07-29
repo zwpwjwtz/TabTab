@@ -41,6 +41,7 @@ private slots:
     void onTableAboutToBeRemoved(int groupIndex, int tableIndex);
     void onTableRemoved(int groupIndex, int tableIndex);
     void onGroupNameChanged(Group *group);
+    void onGroupValueChanged(Group *group);
     void onTableNameChanged(Table *table);
 
 private:

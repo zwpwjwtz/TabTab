@@ -68,6 +68,9 @@ QVector<Table *> Group::tables() const
 
 void Group::addTable(Table *table)
 {
+    if (isKeyValue())
+        return;
+
     table->setParent(this);
     int index = m_tables.size();
     m_tables.append(table);
