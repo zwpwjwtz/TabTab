@@ -684,7 +684,13 @@ void MainWindow::onAddMetaData()
 
     auto *group = new Group(name);
     group->setValue(value);
-    m_document->addGroup(group);
+
+    int insertAt = 0;
+    while (insertAt < m_document->groupCount()
+           && m_document->group(insertAt)->isKeyValue())
+        ++insertAt;
+
+    m_document->insertGroup(insertAt, group);
     updateStatusBar();
 }
 

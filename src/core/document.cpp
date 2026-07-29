@@ -50,6 +50,27 @@ void Document::addGroup(Group *group)
     });
 }
 
+void Document::insertGroup(int index, Group *group)
+{
+    if (index < 0 || index > m_groups.size())
+        index = m_groups.size();
+
+    group->setParent(this);
+    emit groupAboutToBeInserted(index);
+    m_groups.insert(index, group);
+    emit groupInserted(index);
+
+    connect(group, &Group::tableAboutToBeRemoved, this, [this, group]() {
+        for (int i = 0; i < group->tableCount(); ++i) {
+            if (group->table(i) == m_activeTable) {
+                m_activeTable = nullptr;
+                emit activeTableChanged(nullptr);
+                return;
+            }
+        }
+    });
+}
+
 void Document::removeGroup(int index)
 {
     if (index < 0 || index >= m_groups.size())

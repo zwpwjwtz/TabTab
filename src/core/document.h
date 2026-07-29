@@ -22,6 +22,7 @@ public:
     QVector<Group *> groups() const;
 
     void addGroup(Group *group);
+    void insertGroup(int index, Group *group);
     void removeGroup(int index);
     void removeGroup(Group *group);
     Group *takeGroup(int index);
