@@ -43,6 +43,10 @@ private:
     void setupHeaderContextMenus();
     bool isRowFullySelected(int row) const;
     bool isColumnFullySelected(int col) const;
+    int selectedRowCount() const;
+    int selectedColumnCount() const;
+    void renameColumn(int index);
+    void renameRow(int index);
 
     Ui::TableFrame *ui;
     TableModel *m_currentModel = nullptr;

@@ -4,7 +4,9 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QHeaderView>
+#include <QInputDialog>
 #include <QItemSelectionModel>
+#include <QLineEdit>
 #include <QMenu>
 #include <QPainter>
 #include <QStyledItemDelegate>
@@ -131,6 +133,18 @@ void TableFrame::setupHeaderContextMenus()
         if (logicalIndex >= 0)
             onVerticalHeaderContextMenu(logicalIndex);
     });
+
+    connect(hHeader, &QHeaderView::sectionDoubleClicked,
+            this, [this](int logicalIndex) {
+        if (selectedColumnCount() == 1)
+            renameColumn(logicalIndex);
+    });
+
+    connect(vHeader, &QHeaderView::sectionDoubleClicked,
+            this, [this](int logicalIndex) {
+        if (selectedRowCount() == 1)
+            renameRow(logicalIndex);
+    });
 }
 
 void TableFrame::onHorizontalHeaderContextMenu(int logicalIndex)
@@ -152,6 +166,14 @@ void TableFrame::onHorizontalHeaderContextMenu(int logicalIndex)
 
     if (isColumnFullySelected(logicalIndex)) {
         menu.addSeparator();
+
+        if (selectedColumnCount() == 1) {
+            QAction *actionRename = menu.addAction(tr("Rename Column"));
+            connect(actionRename, &QAction::triggered, this, [this, logicalIndex]() {
+                renameColumn(logicalIndex);
+            });
+        }
+
         QAction *actionRemove = menu.addAction(tr("Remove Column"));
         connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
             m_currentModel->removeColumn(logicalIndex);
@@ -180,6 +202,14 @@ void TableFrame::onVerticalHeaderContextMenu(int logicalIndex)
 
     if (isRowFullySelected(logicalIndex)) {
         menu.addSeparator();
+
+        if (selectedRowCount() == 1) {
+            QAction *actionRename = menu.addAction(tr("Rename Row"));
+            connect(actionRename, &QAction::triggered, this, [this, logicalIndex]() {
+                renameRow(logicalIndex);
+            });
+        }
+
         QAction *actionRemove = menu.addAction(tr("Remove Row"));
         connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
             m_currentModel->removeRow(logicalIndex);
@@ -221,6 +251,40 @@ bool TableFrame::isColumnFullySelected(int col) const
             return false;
     }
     return true;
+}
+
+int TableFrame::selectedRowCount() const
+{
+    if (!m_currentModel)
+        return 0;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return 0;
+
+    int count = 0;
+    for (int r = 0; r < m_currentModel->rowCount(); ++r) {
+        if (isRowFullySelected(r))
+            ++count;
+    }
+    return count;
+}
+
+int TableFrame::selectedColumnCount() const
+{
+    if (!m_currentModel)
+        return 0;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return 0;
+
+    int count = 0;
+    for (int c = 0; c < m_currentModel->columnCount(); ++c) {
+        if (isColumnFullySelected(c))
+            ++count;
+    }
+    return count;
 }
 
 void TableFrame::copySelection()
@@ -477,4 +541,44 @@ void TableFrame::removeColumnsSelection()
 
     for (int i = colsToRemove.size() - 1; i >= 0; --i)
         m_currentModel->removeColumn(colsToRemove[i]);
+}
+
+void TableFrame::renameColumn(int index)
+{
+    if (!m_currentModel || index < 0 || index >= m_currentModel->columnCount())
+        return;
+
+    QString oldName = m_currentModel->headerData(
+        index, Qt::Horizontal, Qt::DisplayRole).toString();
+    QString newName = QInputDialog::getText(
+        this, tr("Rename Column"), tr("New name:"),
+        QLineEdit::Normal, oldName);
+    if (newName.isEmpty() || newName == oldName)
+        return;
+
+    QStringList headers;
+    for (int c = 0; c < m_currentModel->columnCount(); ++c)
+        headers.append(m_currentModel->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString());
+    headers[index] = newName;
+    m_currentModel->setColumnHeaders(headers);
+}
+
+void TableFrame::renameRow(int index)
+{
+    if (!m_currentModel || index < 0 || index >= m_currentModel->rowCount())
+        return;
+
+    QString oldName = m_currentModel->headerData(
+        index, Qt::Vertical, Qt::DisplayRole).toString();
+    QString newName = QInputDialog::getText(
+        this, tr("Rename Row"), tr("New name:"),
+        QLineEdit::Normal, oldName);
+    if (newName.isEmpty() || newName == oldName)
+        return;
+
+    QStringList headers;
+    for (int r = 0; r < m_currentModel->rowCount(); ++r)
+        headers.append(m_currentModel->headerData(r, Qt::Vertical, Qt::DisplayRole).toString());
+    headers[index] = newName;
+    m_currentModel->setRowHeaders(headers);
 }
