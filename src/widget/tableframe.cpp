@@ -171,20 +171,28 @@ void TableFrame::onHorizontalHeaderContextMenu(int logicalIndex)
         m_currentModel->insertColumn(logicalIndex + 1);
     });
 
+    int nSelectedCols = selectedColumnCount();
     if (isColumnFullySelected(logicalIndex)) {
         menu.addSeparator();
 
-        if (selectedColumnCount() == 1) {
+        if (nSelectedCols == 1) {
             QAction *actionRename = menu.addAction(tr("Rename Column"));
             connect(actionRename, &QAction::triggered, this, [this, logicalIndex]() {
                 renameColumn(logicalIndex);
             });
         }
 
-        QAction *actionRemove = menu.addAction(tr("Remove Column"));
-        connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
-            m_currentModel->removeColumn(logicalIndex);
-        });
+        if (nSelectedCols > 1) {
+            QAction *actionRemove = menu.addAction(
+                tr("Remove %1 Columns").arg(nSelectedCols));
+            connect(actionRemove, &QAction::triggered,
+                    this, &TableFrame::removeColumnsSelection);
+        } else {
+            QAction *actionRemove = menu.addAction(tr("Remove Column"));
+            connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
+                m_currentModel->removeColumn(logicalIndex);
+            });
+        }
     }
 
     menu.exec(QCursor::pos());
@@ -207,20 +215,28 @@ void TableFrame::onVerticalHeaderContextMenu(int logicalIndex)
         m_currentModel->insertRow(logicalIndex + 1);
     });
 
+    int nSelectedRows = selectedRowCount();
     if (isRowFullySelected(logicalIndex)) {
         menu.addSeparator();
 
-        if (selectedRowCount() == 1) {
+        if (nSelectedRows == 1) {
             QAction *actionRename = menu.addAction(tr("Rename Row"));
             connect(actionRename, &QAction::triggered, this, [this, logicalIndex]() {
                 renameRow(logicalIndex);
             });
         }
 
-        QAction *actionRemove = menu.addAction(tr("Remove Row"));
-        connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
-            m_currentModel->removeRow(logicalIndex);
-        });
+        if (nSelectedRows > 1) {
+            QAction *actionRemove = menu.addAction(
+                tr("Remove %1 Rows").arg(nSelectedRows));
+            connect(actionRemove, &QAction::triggered,
+                    this, &TableFrame::removeRowsSelection);
+        } else {
+            QAction *actionRemove = menu.addAction(tr("Remove Row"));
+            connect(actionRemove, &QAction::triggered, this, [this, logicalIndex]() {
+                m_currentModel->removeRow(logicalIndex);
+            });
+        }
     }
 
     menu.exec(QCursor::pos());
