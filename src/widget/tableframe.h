@@ -21,7 +21,9 @@ public:
 public slots:
     void setTableModel(TableModel *model);
     void copySelection();
+    void cutSelection();
     void pasteFromClipboard();
+    void deleteSelection();
     void insertRowAbove();
     void insertRowBelow();
     void insertColumnLeft();
@@ -37,6 +39,7 @@ private slots:
     void fillRight();
     void onHorizontalHeaderContextMenu(int logicalIndex);
     void onVerticalHeaderContextMenu(int logicalIndex);
+    void onGridContextMenu(const QPoint &pos);
 
 private:
     void connectModelSignals(TableModel *model);

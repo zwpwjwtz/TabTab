@@ -62,6 +62,9 @@ TableFrame::TableFrame(QWidget *parent) :
     ui->setupUi(this);
 
     ui->tableView->setItemDelegate(new NoElideDelegate(ui->tableView));
+    ui->tableView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(ui->tableView, &QTableView::customContextMenuRequested,
+            this, &TableFrame::onGridContextMenu);
 
     connect(ui->buttonCopy, &QPushButton::clicked,
             this, &TableFrame::copySelection);
@@ -383,6 +386,61 @@ void TableFrame::pasteFromClipboard()
             m_currentModel->setData(idx, row[c], Qt::EditRole);
         }
     }
+}
+
+void TableFrame::cutSelection()
+{
+    copySelection();
+    deleteSelection();
+}
+
+void TableFrame::deleteSelection()
+{
+    if (!m_currentModel)
+        return;
+
+    QItemSelectionModel *sel = ui->tableView->selectionModel();
+    if (!sel)
+        return;
+
+    const QModelIndexList indexes = sel->selectedIndexes();
+    for (const QModelIndex &idx : indexes)
+        m_currentModel->setData(idx, QString(), Qt::EditRole);
+}
+
+void TableFrame::onGridContextMenu(const QPoint &pos)
+{
+    if (!m_currentModel)
+        return;
+
+    QMenu menu;
+
+    QAction *actionCopy = menu.addAction(tr("Copy"));
+    actionCopy->setShortcut(QKeySequence::Copy);
+    connect(actionCopy, &QAction::triggered, this, &TableFrame::copySelection);
+
+    QAction *actionCut = menu.addAction(tr("Cut"));
+    actionCut->setShortcut(QKeySequence::Cut);
+    connect(actionCut, &QAction::triggered, this, &TableFrame::cutSelection);
+
+    QAction *actionPaste = menu.addAction(tr("Paste"));
+    actionPaste->setShortcut(QKeySequence::Paste);
+    connect(actionPaste, &QAction::triggered, this, &TableFrame::pasteFromClipboard);
+
+    menu.addSeparator();
+
+    QAction *actionDelete = menu.addAction(tr("Delete"));
+    actionDelete->setShortcut(QKeySequence::Delete);
+    connect(actionDelete, &QAction::triggered, this, &TableFrame::deleteSelection);
+
+    QModelIndex index = ui->tableView->indexAt(pos);
+    bool hasSelection = index.isValid()
+        && !ui->tableView->selectionModel()->selectedIndexes().isEmpty();
+    actionCopy->setEnabled(hasSelection);
+    actionCut->setEnabled(hasSelection);
+    actionDelete->setEnabled(hasSelection);
+
+    menu.exec(ui->tableView->viewport()->mapToGlobal(pos));
 }
 
 void TableFrame::fillDown()
