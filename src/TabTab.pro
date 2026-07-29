@@ -5,6 +5,9 @@ greaterThan(QT_MAJOR_VERSION, 5): QT += core-private
 
 CONFIG += c++17
 
+VERSION = 1.0.0
+DEFINES += APP_VERSION=\\\"$${VERSION}\\\"
+
 # QXlsx
 INCLUDEPATH += $$PWD/3rdparty/QXlsx/header
 

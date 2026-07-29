@@ -152,10 +152,11 @@ void MainWindow::setupConnections()
     connect(ui->actionAbout_TabTab, &QAction::triggered,
             this, [this]() {
         QMessageBox::about(this, tr("About TabTab"),
-                           tr("<h3>TabTab</h3>"
+                           tr("<h3>TabTab v%1</h3>"
                               "<p>A table-to-table converter supporting CSV, TSV, "
                               "XTSV, and XLSX formats.</p>"
-                              "<p>Licensed under GNU GPLv3.</p>"));
+                              "<p>Licensed under GNU GPLv3.</p>")
+                               .arg(QStringLiteral(APP_VERSION)));
     });
 
     connect(ui->actionLockLayout, &QAction::toggled,
