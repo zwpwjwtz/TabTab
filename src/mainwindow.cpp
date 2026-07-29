@@ -5,6 +5,8 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
+#include <QLineEdit>
+#include <QMenu>
 #include <QMessageBox>
 #include <QShortcut>
 #include <QStatusBar>
@@ -110,7 +112,7 @@ void MainWindow::setupConnections()
             this, &MainWindow::onRename);
 
     connect(ui->buttonTableAdd, &QPushButton::clicked,
-            this, &MainWindow::onAddTable);
+            this, &MainWindow::onAddButtonClicked);
     connect(ui->buttonTableDelete, &QPushButton::clicked,
             this, &MainWindow::onDeleteSelected);
     connect(ui->buttonTableDuplicate, &QPushButton::clicked,
@@ -629,6 +631,47 @@ void MainWindow::onAddTable()
     table->setModified(false);
 
     updateStatusBar();
+}
+
+void MainWindow::onAddMetaData()
+{
+    bool okName = false;
+    QString name = QInputDialog::getText(
+        this, tr("Add Meta-Data Entry"), tr("Name:"),
+        QLineEdit::Normal, QString(), &okName);
+    if (!okName || name.isEmpty())
+        return;
+
+    bool okValue = false;
+    QString value = QInputDialog::getText(
+        this, tr("Add Meta-Data Entry"), tr("Value:"),
+        QLineEdit::Normal, QString(), &okValue);
+    if (!okValue)
+        return;
+
+    auto *group = new Group(name);
+    group->setValue(value);
+    m_document->addGroup(group);
+    updateStatusBar();
+}
+
+void MainWindow::onAddButtonClicked()
+{
+    QMenu menu;
+
+    QAction *actionTable = menu.addAction(tr("Add Table"));
+    connect(actionTable, &QAction::triggered, this, &MainWindow::onAddTable);
+
+    QAction *actionGroup = menu.addAction(tr("Add Group"));
+    connect(actionGroup, &QAction::triggered, this, &MainWindow::onAddGroup);
+
+    menu.addSeparator();
+
+    QAction *actionMetaData = menu.addAction(tr("Add Metadata"));
+    connect(actionMetaData, &QAction::triggered, this, &MainWindow::onAddMetaData);
+
+    menu.exec(ui->buttonTableAdd->mapToGlobal(
+        QPoint(0, ui->buttonTableAdd->height())));
 }
 
 void MainWindow::onDeleteSelected()

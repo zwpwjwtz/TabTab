@@ -36,6 +36,8 @@ private slots:
 
     void onAddGroup();
     void onAddTable();
+    void onAddMetaData();
+    void onAddButtonClicked();
     void onDeleteSelected();
     void onDuplicateTable();
     void onRename();
