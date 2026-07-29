@@ -3,9 +3,11 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QEvent>
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QItemSelectionModel>
+#include <QKeyEvent>
 #include <QLineEdit>
 #include <QMenu>
 #include <QPainter>
@@ -65,6 +67,8 @@ TableFrame::TableFrame(QWidget *parent) :
     ui->tableView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(ui->tableView, &QTableView::customContextMenuRequested,
             this, &TableFrame::onGridContextMenu);
+
+    ui->tableView->installEventFilter(this);
 
     connect(ui->buttonCopy, &QPushButton::clicked,
             this, &TableFrame::copySelection);
@@ -639,4 +643,18 @@ void TableFrame::renameRow(int index)
         headers.append(m_currentModel->headerData(r, Qt::Vertical, Qt::DisplayRole).toString());
     headers[index] = newName;
     m_currentModel->setRowHeaders(headers);
+}
+
+bool TableFrame::eventFilter(QObject *watched, QEvent *event)
+{
+    if (m_currentModel
+        && watched == ui->tableView
+        && event->type() == QEvent::KeyPress) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        if (keyEvent->key() == Qt::Key_Delete) {
+            deleteSelection();
+            return true;
+        }
+    }
+    return QFrame::eventFilter(watched, event);
 }

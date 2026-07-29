@@ -18,6 +18,9 @@ public:
     explicit TableFrame(QWidget *parent = nullptr);
     ~TableFrame();
 
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
 public slots:
     void setTableModel(TableModel *model);
     void copySelection();

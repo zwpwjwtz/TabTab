@@ -43,6 +43,11 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_contextMenu = new TreeContextMenu(ui->viewTableTree, m_treeModel, this);
 
+    auto *treeDel = new QShortcut(QKeySequence::Delete, ui->viewTableTree);
+    treeDel->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(treeDel, &QShortcut::activated,
+            this, &MainWindow::onDeleteSelected);
+
     setupShortcuts();
     setupConnections();
 
@@ -75,7 +80,7 @@ void MainWindow::setupShortcuts()
     ui->actionCopy->setShortcut(QKeySequence::Copy);
     ui->actionPaste->setShortcut(QKeySequence::Paste);
 
-    ui->actionDelete->setShortcut(QKeySequence::Delete);
+    ui->actionDelete->setShortcut(QKeySequence());
     ui->actionDuplicateTable->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_D));
     ui->actionRename->setShortcut(QKeySequence(Qt::Key_F2));
 }
