@@ -497,12 +497,19 @@ void MainWindow::onActionExport()
     }
 
     QString filter = tr("XTSV Files (*.xtsv);;Excel Files (*.xlsx)");
-
+    QString selectedFilter;
     QString filePath = QFileDialog::getSaveFileName(
-        this, tr("Export All Tables"), QString(), filter);
+        this, tr("Export All Tables"), QString(), filter, &selectedFilter);
 
     if (filePath.isEmpty())
         return;
+
+    if (FileParser::detectFormat(filePath) == FileFormat::Unknown) {
+        int l = selectedFilter.lastIndexOf('*');
+        int r = selectedFilter.indexOf(')', l);
+        if (l >= 0 && r > l)
+            filePath += selectedFilter.mid(l + 1, r - l - 1);
+    }
 
     FileFormat format = FileParser::detectFormat(filePath);
     if (format == FileFormat::Unknown) {
@@ -542,12 +549,19 @@ void MainWindow::onActionExportSingle()
 
     QString filter = tr("CSV Files (*.csv);;TSV Files (*.tsv);;"
                         "XTSV Files (*.xtsv);;Excel Files (*.xlsx)");
-
+    QString selectedFilter;
     QString filePath = QFileDialog::getSaveFileName(
-        this, tr("Export Single Table"), table->name(), filter);
+        this, tr("Export Single Table"), table->name(), filter, &selectedFilter);
 
     if (filePath.isEmpty())
         return;
+
+    if (FileParser::detectFormat(filePath) == FileFormat::Unknown) {
+        int l = selectedFilter.lastIndexOf('*');
+        int r = selectedFilter.indexOf(')', l);
+        if (l >= 0 && r > l)
+            filePath += selectedFilter.mid(l + 1, r - l - 1);
+    }
 
     FileFormat format = FileParser::detectFormat(filePath);
     if (format == FileFormat::Unknown) {
