@@ -6,14 +6,60 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QMenu>
+#include <QPainter>
+#include <QStyledItemDelegate>
 
 #include "core/tablemodel.h"
+
+namespace {
+
+class NoElideDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    void paint(QPainter *painter, const QStyleOptionViewItem &option,
+               const QModelIndex &index) const override
+    {
+        QStyleOptionViewItem opt = option;
+        initStyleOption(&opt, index);
+
+        const QWidget *widget = option.widget;
+        QStyle *style = widget ? widget->style() : QApplication::style();
+
+        style->drawPrimitive(QStyle::PE_PanelItemViewItem, &opt, painter, widget);
+
+        QString text = index.data(Qt::DisplayRole).toString();
+        if (text.isEmpty())
+            return;
+
+        QRect textRect =
+            style->subElementRect(QStyle::SE_ItemViewItemText, &opt, widget);
+
+        QPalette::ColorGroup cg = (opt.state & QStyle::State_Enabled)
+            ? QPalette::Normal : QPalette::Disabled;
+        if (cg == QPalette::Normal && !(opt.state & QStyle::State_Active))
+            cg = QPalette::Inactive;
+
+        painter->save();
+        if (opt.state & QStyle::State_Selected)
+            painter->setPen(opt.palette.color(cg, QPalette::HighlightedText));
+        else
+            painter->setPen(opt.palette.color(cg, QPalette::Text));
+        painter->drawText(textRect, opt.displayAlignment, text);
+        painter->restore();
+    }
+};
+
+} // namespace
 
 TableFrame::TableFrame(QWidget *parent) :
     QFrame(parent),
     ui(new Ui::TableFrame)
 {
     ui->setupUi(this);
+
+    ui->tableView->setItemDelegate(new NoElideDelegate(ui->tableView));
 
     connect(ui->buttonCopy, &QPushButton::clicked,
             this, &TableFrame::copySelection);

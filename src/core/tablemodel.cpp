@@ -42,7 +42,7 @@ QVariant TableModel::data(const QModelIndex &index, int role) const
         return cell.raw;
     case Qt::TextAlignmentRole:
         if (cell.type == CellData::Integer || cell.type == CellData::Double)
-            return QVariant(Qt::AlignRight | Qt::AlignVCenter);
+            return QVariant(Qt::AlignLeft | Qt::AlignVCenter);
         return {};
     default:
         return {};
