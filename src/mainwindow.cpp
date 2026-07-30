@@ -188,7 +188,9 @@ void MainWindow::onActionNew()
         return;
 
     m_clearing = true;
+    m_treeModel->setDocument(nullptr);
     m_document->clear();
+    m_treeModel->setDocument(m_document);
     m_clearing = false;
 
     updateStatusBar();
