@@ -5,7 +5,7 @@
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QtCore/private/qzipwriter_p.h>
 #else
-#include <private/qzipwriter_p.h>
+#include <QtGui/private/qzipwriter_p.h>
 #endif
 
 #include <QDebug>

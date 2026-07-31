@@ -31,7 +31,7 @@ bool TsvExporter::exportTable(Table *table, const QString &filePath)
             stream << QLatin1Char('\t');
         stream << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
     }
-    stream << Qt::endl;
+    stream << '\n';
 
     for (int r = 0; r < rows; ++r) {
         if (hasRowHeaders) {
@@ -43,7 +43,7 @@ bool TsvExporter::exportTable(Table *table, const QString &filePath)
                 stream << QLatin1Char('\t');
             stream << model->cellAt(r, c).exportText();
         }
-        stream << Qt::endl;
+        stream << '\n';
     }
 
     file.close();

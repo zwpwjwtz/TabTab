@@ -27,7 +27,7 @@ bool XtsvExporter::exportTable(Table *table, const QString &filePath)
     if (groupName.isEmpty())
         groupName = table->name();
 
-    stream << groupName << Qt::endl;
+    stream << groupName << '\n';
 
     TableModel *model = table->model();
     int rows = model->rowCount();
@@ -38,7 +38,7 @@ bool XtsvExporter::exportTable(Table *table, const QString &filePath)
         stream << QLatin1Char('\t');
         stream << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
     }
-    stream << Qt::endl;
+    stream << '\n';
 
     for (int r = 0; r < rows; ++r) {
         stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
@@ -47,7 +47,7 @@ bool XtsvExporter::exportTable(Table *table, const QString &filePath)
             stream << QLatin1Char('\t');
             stream << model->cellAt(r, c).exportText();
         }
-        stream << Qt::endl;
+        stream << '\n';
     }
 
     file.close();
@@ -69,14 +69,14 @@ bool XtsvExporter::exportDocument(Document *document, const QString &filePath)
         Group *group = document->group(gi);
 
         if (group->isKeyValue()) {
-            stream << group->name() << QLatin1Char('\t') << group->value() << Qt::endl;
+            stream << group->name() << QLatin1Char('\t') << group->value() << '\n';
             continue;
         }
 
         if (!group->isTableContainer())
             continue;
 
-        stream << group->name() << Qt::endl;
+        stream << group->name() << '\n';
 
         for (int ti = 0; ti < group->tableCount(); ++ti) {
             Table *table = group->table(ti);
@@ -89,7 +89,7 @@ bool XtsvExporter::exportDocument(Document *document, const QString &filePath)
                 stream << QLatin1Char('\t')
                        << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
             }
-            stream << Qt::endl;
+            stream << '\n';
 
             for (int r = 0; r < rows; ++r) {
                 stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
@@ -98,10 +98,10 @@ bool XtsvExporter::exportDocument(Document *document, const QString &filePath)
                     stream << QLatin1Char('\t')
                            << model->cellAt(r, c).exportText();
                 }
-                stream << Qt::endl;
+                stream << '\n';
             }
 
-            stream << Qt::endl;
+            stream << '\n';
         }
     }
 

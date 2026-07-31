@@ -5,7 +5,7 @@
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
 #include <QtCore/private/qzipreader_p.h>
 #else
-#include <private/qzipreader_p.h>
+#include <QtGui/private/qzipreader_p.h>
 #endif
 
 QT_BEGIN_NAMESPACE_XLSX

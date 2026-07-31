@@ -127,13 +127,19 @@ void TableModel::setDimensions(int rows, int cols)
     }
 
     if (cols != oldColCount) {
-        m_columnHeaders.resize(cols);
+        while (m_columnHeaders.size() < cols)
+            m_columnHeaders.append(QString());
+        while (m_columnHeaders.size() > cols)
+            m_columnHeaders.removeLast();
         for (int c = oldColCount; c < cols; ++c)
             m_columnHeaders[c] = QString::number(c + 1);
     }
 
     if (m_hasRowHeaders) {
-        m_rowHeaders.resize(rows);
+        while (m_rowHeaders.size() < rows)
+            m_rowHeaders.append(QString());
+        while (m_rowHeaders.size() > rows)
+            m_rowHeaders.removeLast();
         for (int r = oldRowCount; r < rows; ++r)
             m_rowHeaders[r] = QString::number(r + 1);
     }
@@ -241,7 +247,7 @@ void TableModel::removeRow(int row)
     endRemoveRows();
 
     if (m_hasRowHeaders && row < m_rowHeaders.size()) {
-        m_rowHeaders.remove(row);
+        m_rowHeaders.removeAt(row);
         int last = static_cast<int>(m_rowHeaders.size()) - 1;
         emit headerDataChanged(Qt::Vertical, 0, last > 0 ? last : 0);
     }
@@ -267,7 +273,7 @@ void TableModel::removeColumn(int col)
     endRemoveColumns();
 
     if (col < m_columnHeaders.size())
-        m_columnHeaders.remove(col);
+        m_columnHeaders.removeAt(col);
     int last = static_cast<int>(m_columnHeaders.size()) - 1;
     emit headerDataChanged(Qt::Horizontal, 0, last > 0 ? last : 0);
     emit modified();

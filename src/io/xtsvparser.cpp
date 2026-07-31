@@ -57,7 +57,8 @@ QVector<Group *> XtsvParser::parse(const QString &filePath)
             currentModel->setDimensions(currentRow + 1, cols);
 
             QStringList rowHeaders = currentModel->rowHeaders();
-            rowHeaders.resize(currentRow + 1);
+            while (rowHeaders.size() <= currentRow)
+                rowHeaders.append(QString());
             rowHeaders[currentRow] = rowName;
             currentModel->setRowHeaders(rowHeaders);
 
