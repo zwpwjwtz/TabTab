@@ -2,14 +2,18 @@
 #include "ui_mainwindow.h"
 
 #include <QCloseEvent>
+#include <QDragEnterEvent>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QInputDialog>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QShortcut>
 #include <QStatusBar>
+#include <QUrl>
 
 #include "core/document.h"
 #include "core/group.h"
@@ -33,6 +37,7 @@ MainWindow::MainWindow(QWidget *parent)
     , m_lockManager(new LayoutLockManager(m_document, this))
 {
     ui->setupUi(this);
+    setAcceptDrops(true);
 
     m_treeModel->setDocument(m_document);
 
@@ -67,6 +72,35 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->accept();
     else
         event->ignore();
+}
+
+void MainWindow::dragEnterEvent(QDragEnterEvent *event)
+{
+    if (event->mimeData()->hasUrls()) {
+        const auto urls = event->mimeData()->urls();
+        for (const QUrl &url : urls) {
+            if (url.isLocalFile()) {
+                QString suffix = QFileInfo(url.toLocalFile()).suffix().toLower();
+                if (suffix == QStringLiteral("csv")
+                    || suffix == QStringLiteral("tsv")
+                    || suffix == QStringLiteral("tab")
+                    || suffix == QStringLiteral("xtsv")
+                    || suffix == QStringLiteral("xlsx")) {
+                    event->acceptProposedAction();
+                    return;
+                }
+            }
+        }
+    }
+}
+
+void MainWindow::dropEvent(QDropEvent *event)
+{
+    const auto urls = event->mimeData()->urls();
+    for (const QUrl &url : urls) {
+        if (url.isLocalFile())
+            importFile(url.toLocalFile());
+    }
 }
 
 void MainWindow::setupShortcuts()
