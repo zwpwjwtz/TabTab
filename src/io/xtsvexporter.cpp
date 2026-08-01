@@ -9,6 +9,34 @@
 #include "core/table.h"
 #include "core/tablemodel.h"
 
+namespace {
+
+void writeTableBody(QTextStream &stream, Table *table)
+{
+    TableModel *model = table->model();
+    int rows = model->rowCount();
+    int cols = model->columnCount();
+
+    stream << table->name();
+    for (int c = 0; c < cols; ++c) {
+        stream << QLatin1Char('\t')
+               << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
+    }
+    stream << '\n';
+
+    for (int r = 0; r < rows; ++r) {
+        stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
+
+        for (int c = 0; c < cols; ++c) {
+            stream << QLatin1Char('\t')
+                   << model->cellAt(r, c).exportText();
+        }
+        stream << '\n';
+    }
+}
+
+} // namespace
+
 bool XtsvExporter::exportTable(Table *table, const QString &filePath)
 {
     if (!table)
@@ -28,27 +56,7 @@ bool XtsvExporter::exportTable(Table *table, const QString &filePath)
         groupName = table->name();
 
     stream << groupName << '\n';
-
-    TableModel *model = table->model();
-    int rows = model->rowCount();
-    int cols = model->columnCount();
-
-    stream << table->name();
-    for (int c = 0; c < cols; ++c) {
-        stream << QLatin1Char('\t');
-        stream << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
-    }
-    stream << '\n';
-
-    for (int r = 0; r < rows; ++r) {
-        stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
-
-        for (int c = 0; c < cols; ++c) {
-            stream << QLatin1Char('\t');
-            stream << model->cellAt(r, c).exportText();
-        }
-        stream << '\n';
-    }
+    writeTableBody(stream, table);
 
     file.close();
     return true;
@@ -76,31 +84,9 @@ bool XtsvExporter::exportDocument(Document *document, const QString &filePath)
         if (!group->isTableContainer())
             continue;
 
-        stream << group->name() << '\n';
-
         for (int ti = 0; ti < group->tableCount(); ++ti) {
-            Table *table = group->table(ti);
-            TableModel *model = table->model();
-            int rows = model->rowCount();
-            int cols = model->columnCount();
-
-            stream << table->name();
-            for (int c = 0; c < cols; ++c) {
-                stream << QLatin1Char('\t')
-                       << model->headerData(c, Qt::Horizontal, Qt::DisplayRole).toString();
-            }
-            stream << '\n';
-
-            for (int r = 0; r < rows; ++r) {
-                stream << model->headerData(r, Qt::Vertical, Qt::DisplayRole).toString();
-
-                for (int c = 0; c < cols; ++c) {
-                    stream << QLatin1Char('\t')
-                           << model->cellAt(r, c).exportText();
-                }
-                stream << '\n';
-            }
-
+            stream << group->name() << '\n';
+            writeTableBody(stream, group->table(ti));
             stream << '\n';
         }
     }
