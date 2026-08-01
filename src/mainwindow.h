@@ -24,6 +24,8 @@ public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+    void importFile(const QString &filePath);
+
 protected:
     void closeEvent(QCloseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
@@ -58,7 +60,6 @@ private:
 
     bool maybeSave();
 
-    void importFile(const QString &filePath);
     ParseResult resolveMultiSheetImport(SchemaParser *parser, const QString &filePath,
                                          const ParseResult &initial);
     QStringList supportedFormats() const;

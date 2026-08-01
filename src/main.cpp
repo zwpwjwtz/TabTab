@@ -24,5 +24,9 @@ int main(int argc, char *argv[])
     }
     MainWindow w;
     w.show();
+
+    if (argc > 1)
+        w.importFile(QString::fromLocal8Bit(argv[1]));
+
     return a.exec();
 }
